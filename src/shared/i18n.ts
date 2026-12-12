@@ -117,6 +117,13 @@ const zh = {
     '提示词通过 stdin 传入 claude -p；{mcp_config} 会自动接入 AgentsTeam 的 MCP（技能 + 共享 MCP 工具）。需要运行命令时可改用 --permission-mode bypassPermissions（请自行评估风险）。',
   'preset.codex': 'codex exec - 从 stdin 读取提示词。可加 --full-auto 允许它在工作目录内改文件。',
   'preset.gemini': '提示词通过 stdin 传入，gemini 以非交互模式运行。可加 --yolo 自动批准工具调用。',
+  'preset.deepseek': 'DeepSeek Harness 的 headless 模式：提示词通过 stdin 传入，最终回答输出到 stdout。需先安装 dsh 并配置好模型。',
+  'preset.workbuddy': 'WorkBuddy 的命令行是 CodeBuddy Code（npm i -g @tencent-ai/codebuddy-code）。-p 为非交互模式；需要自动批准改文件或运行命令时，请按 codebuddy --help 加上对应的权限参数。',
+  'preset.minimax': 'MiniMax Code 的 headless 模式 mcode exec。--permission smart 自动批准常规操作；full 放开全部权限，只建议在隔离目录中使用。',
+  'preset.kimi': 'Kimi Code CLI 的 -p 为非交互模式，默认自动批准权限，输出到 stdout。',
+  'preset.zcode': '智谱 ZCode 的 -p 为非交互模式（默认 yolo，自动批准工具调用）。模型需在 ZCode 中预先设置。',
+  'preset.qoder': 'Qoder CLI 的 -p 为非交互模式。可加 --yolo 跳过权限确认；CI 中可用 QODER_PERSONAL_ACCESS_TOKEN 登录。',
+  'preset.qodercn': 'Qoder CN（阿里云国内版）的命令是 qoderclicn，-p 为非交互模式。可加 --yolo 跳过权限确认。',
   'preset.custom':
     '任意命令行程序：默认把提示词写入 stdin；参数里写 {prompt} 则改为作为参数传入，{mcp_url} / {mcp_config} 替换为 AgentsTeam 的 MCP 地址 / 配置 JSON。标准输出即为回复。',
 
@@ -343,6 +350,13 @@ const en: Dict = {
     'The prompt is passed to claude -p on stdin; {mcp_config} plugs it into the AgentsTeam MCP endpoint (skills + shared MCP tools). To let it run commands, use --permission-mode bypassPermissions (assess the risk yourself).',
   'preset.codex': 'codex exec - reads the prompt from stdin. Add --full-auto to let it edit files in the working directory.',
   'preset.gemini': 'The prompt is passed on stdin and gemini runs non-interactively. Add --yolo to auto-approve tool calls.',
+  'preset.deepseek': 'DeepSeek Harness in headless mode: the prompt goes in on stdin and the final answer comes out on stdout. Install dsh and set up a model first.',
+  'preset.workbuddy': 'WorkBuddy’s command line is CodeBuddy Code (npm i -g @tencent-ai/codebuddy-code). -p runs it non-interactively; to auto-approve edits or commands, add the permission flag from codebuddy --help.',
+  'preset.minimax': 'MiniMax Code headless mode (mcode exec). --permission smart auto-approves routine actions; full allows everything, so use it only in an isolated folder.',
+  'preset.kimi': 'Kimi Code CLI: -p runs non-interactively, approves permissions automatically and prints to stdout.',
+  'preset.zcode': 'Zhipu ZCode: -p runs non-interactively (yolo by default, tool calls auto-approved). Set the model in ZCode beforehand.',
+  'preset.qoder': 'Qoder CLI: -p runs non-interactively. Add --yolo to skip permission prompts; in CI, sign in with QODER_PERSONAL_ACCESS_TOKEN.',
+  'preset.qodercn': 'Qoder CN (Alibaba Cloud China edition) uses the qoderclicn command; -p runs non-interactively. Add --yolo to skip permission prompts.',
   'preset.custom':
     'Any command-line program: the prompt goes to stdin, or put {prompt} in the arguments to pass it as an argument. {mcp_url} / {mcp_config} become the AgentsTeam MCP URL / config JSON. Standard output is the reply.',
 
@@ -562,6 +576,13 @@ const ja: Dict = {
     'プロンプトは stdin で claude -p に渡されます。{mcp_config} で AgentsTeam の MCP（スキル＋共有 MCP ツール）に自動接続します。コマンド実行を許可するには --permission-mode bypassPermissions を使用してください（リスクはご自身で判断を）。',
   'preset.codex': 'codex exec - は stdin からプロンプトを読みます。--full-auto で作業ディレクトリ内の編集を許可します。',
   'preset.gemini': 'プロンプトは stdin で渡され、gemini は非対話モードで動きます。--yolo でツール呼び出しを自動承認します。',
+  'preset.deepseek': 'DeepSeek Harness の headless モード：プロンプトは stdin で渡され、最終回答が stdout に出力されます。事前に dsh をインストールしモデルを設定してください。',
+  'preset.workbuddy': 'WorkBuddy の CLI は CodeBuddy Code（npm i -g @tencent-ai/codebuddy-code）です。-p で非対話モード。編集やコマンドを自動承認するには codebuddy --help の権限オプションを追加してください。',
+  'preset.minimax': 'MiniMax Code の headless モード（mcode exec）。--permission smart で通常の操作を自動承認。full はすべて許可するため、隔離したフォルダでのみ使用してください。',
+  'preset.kimi': 'Kimi Code CLI：-p で非対話モード。権限は自動承認され、stdout に出力します。',
+  'preset.zcode': '智譜 ZCode：-p で非対話モード（デフォルトは yolo でツール呼び出しを自動承認）。モデルは ZCode 側で事前に設定してください。',
+  'preset.qoder': 'Qoder CLI：-p で非対話モード。--yolo で権限確認を省略。CI では QODER_PERSONAL_ACCESS_TOKEN でログインできます。',
+  'preset.qodercn': 'Qoder CN（Alibaba Cloud 中国版）のコマンドは qoderclicn。-p で非対話モード。--yolo で権限確認を省略できます。',
   'preset.custom':
     '任意のコマンドラインプログラム：プロンプトは stdin に渡されます。引数に {prompt} を書くと引数として渡し、{mcp_url} / {mcp_config} は AgentsTeam の MCP の URL / 設定 JSON に置き換わります。標準出力が回答になります。',
 

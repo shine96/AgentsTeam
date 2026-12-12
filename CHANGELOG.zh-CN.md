@@ -6,6 +6,14 @@
 
 ## [未发布]
 
+### 新增
+
+- 新增国内 Agent 的 CLI 预设：DeepSeek Harness、WorkBuddy（CodeBuddy Code）、MiniMax Code、Kimi Code、ZCode、Qoder、Qoder CN。
+
+### 修复
+
+- Windows 上以参数接收提示词的 CLI 改为通过临时文件传入，多行提示词不再被 cmd.exe 截断。
+
 ## [0.01.001] - 2026-12-12
 
 ### 新增

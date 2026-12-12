@@ -6,6 +6,14 @@
 
 ## [未リリース]
 
+### 追加
+
+- 中国のエージェント向け CLI プリセットを追加：DeepSeek Harness、WorkBuddy（CodeBuddy Code）、MiniMax Code、Kimi Code、ZCode、Qoder、Qoder CN。
+
+### 修正
+
+- Windows で引数としてプロンプトを受け取る CLI には一時ファイル経由で渡すようにし、複数行のプロンプトが cmd.exe で崩れないようにしました。
+
 ## [0.01.001] - 2026-12-12
 
 ### 追加

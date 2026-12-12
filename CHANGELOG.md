@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- CLI presets for agents from China: DeepSeek Harness, WorkBuddy (CodeBuddy Code), MiniMax Code, Kimi Code, ZCode, Qoder and Qoder CN.
+
+### Fixed
+
+- On Windows, CLIs that take the prompt as an argument now receive it through a temporary file, so multi-line prompts survive cmd.exe.
+
 ## [0.01.001] - 2026-12-12
 
 ### Added

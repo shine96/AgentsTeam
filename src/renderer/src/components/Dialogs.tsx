@@ -40,6 +40,64 @@ const PRESETS: Preset[] = [
     args: [],
     hint: 'preset.gemini'
   },
+  // Agents from China. Their CLIs take the prompt as an argument; on Windows
+  // AgentsTeam hands it over through a temporary file (see cli-runner.ts).
+  {
+    id: 'deepseek',
+    label: 'DeepSeek Harness',
+    name: 'DeepSeek',
+    command: 'dsh',
+    args: ['--profile', 'headless'],
+    hint: 'preset.deepseek'
+  },
+  {
+    id: 'workbuddy',
+    label: 'WorkBuddy',
+    name: 'WorkBuddy',
+    command: 'codebuddy',
+    args: ['-p', '{prompt}'],
+    hint: 'preset.workbuddy'
+  },
+  {
+    id: 'minimax',
+    label: 'MiniMax Code',
+    name: 'MiniMax',
+    command: 'mcode',
+    args: ['exec', '--permission', 'smart', '{prompt}'],
+    hint: 'preset.minimax'
+  },
+  {
+    id: 'kimi',
+    label: 'Kimi Code',
+    name: 'Kimi',
+    command: 'kimi',
+    args: ['-p', '{prompt}'],
+    hint: 'preset.kimi'
+  },
+  {
+    id: 'zcode',
+    label: 'ZCode',
+    name: 'ZCode',
+    command: 'zcode',
+    args: ['-p', '{prompt}'],
+    hint: 'preset.zcode'
+  },
+  {
+    id: 'qoder',
+    label: 'Qoder',
+    name: 'Qoder',
+    command: 'qodercli',
+    args: ['-p', '{prompt}'],
+    hint: 'preset.qoder'
+  },
+  {
+    id: 'qodercn',
+    label: 'Qoder CN',
+    name: 'Qoder CN',
+    command: 'qoderclicn',
+    args: ['-p', '{prompt}'],
+    hint: 'preset.qodercn'
+  },
   {
     id: 'custom',
     label: '',

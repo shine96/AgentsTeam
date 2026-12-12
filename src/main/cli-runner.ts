@@ -1,5 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { homedir } from 'node:os'
+import { rmSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { Agent, Item } from '@shared/types'
 import { cliMasterPlanPrompt, cliMasterReviewPrompt, cliTaskPrompt, parsePlan, type Resources } from './prompts'
 import { t } from './i18n'
@@ -124,17 +126,26 @@ export class CliRunner {
     const cfg = agent.cli
     if (!cfg) return Promise.reject(new Error('missing CLI config'))
     const usesArg = cfg.args.some((a) => a.includes('{prompt}'))
+    const isWin = process.platform === 'win32'
+    // A multi-line prompt cannot pass through cmd.exe (Windows) and may hit
+    // the per-argument size limit elsewhere: hand it over in a file instead.
+    let promptFile: string | null = null
+    let promptArg = prompt
+    if (usesArg && (isWin || prompt.length > 100_000)) {
+      promptFile = join(tmpdir(), `agentsteam-${it.id}-${Date.now()}.md`)
+      writeFileSync(promptFile, prompt, 'utf8')
+      promptArg = `Read the UTF-8 file ${promptFile} and do exactly what it says. Your final message is your reply.`
+    }
     // {mcp_url} / {mcp_config} connect the CLI to AgentsTeam's MCP endpoint,
     // which carries the team tools, skills and every shared MCP tool.
     const mcpUrl = `${this.resources().hubUrl}/mcp?t=${agent.token}`
     const mcpConfig = JSON.stringify({ mcpServers: { agentsteam: { type: 'http', url: mcpUrl } } })
     const args = cfg.args.map((a) =>
       a
-        .replaceAll('{prompt}', prompt)
+        .replaceAll('{prompt}', promptArg)
         .replaceAll('{mcp_url}', mcpUrl)
         .replaceAll('{mcp_config}', mcpConfig)
     )
-    const isWin = process.platform === 'win32'
 
     return new Promise((resolve, reject) => {
       const child = spawn(cfg.command, isWin ? args.map(winQuote) : args, {
@@ -154,6 +165,7 @@ export class CliRunner {
       const done = (): void => {
         clearTimeout(timer)
         this.procs.delete(it.id)
+        if (promptFile) rmSync(promptFile, { force: true })
       }
       child.on('error', (e: NodeJS.ErrnoException) => {
         done()
