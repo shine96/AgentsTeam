@@ -33,7 +33,11 @@ const api: Api = {
   addMcpServer: call('addMcpServer') as Api['addMcpServer'],
   updateMcpServer: call('updateMcpServer') as Api['updateMcpServer'],
   removeMcpServer: call('removeMcpServer') as Api['removeMcpServer'],
-  reconnectMcpServer: call('reconnectMcpServer') as Api['reconnectMcpServer']
+  reconnectMcpServer: call('reconnectMcpServer') as Api['reconnectMcpServer'],
+  checkForUpdates: call('checkForUpdates') as Api['checkForUpdates'],
+  installUpdate: call('installUpdate') as Api['installUpdate'],
+  setInstallWhenIdle: call('setInstallWhenIdle') as Api['setInstallWhenIdle'],
+  openReleases: call('openReleases') as Api['openReleases']
 }
 
 contextBridge.exposeInMainWorld('api', api)

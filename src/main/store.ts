@@ -12,7 +12,13 @@ export interface StoreData {
   disabledSkills: string[]
 }
 
-export const DEFAULT_SETTINGS: Settings = { masterId: null, port: 7788, lan: false }
+export const DEFAULT_SETTINGS: Settings = {
+  masterId: null,
+  port: 7788,
+  lan: false,
+  language: 'system',
+  autoUpdate: true
+}
 
 /** Keep at most this many items on disk (oldest finished items are dropped). */
 const MAX_ITEMS = 2000

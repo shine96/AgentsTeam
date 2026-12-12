@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Blocks, Crown, LayoutGrid, Link2, Plus, Settings, Terminal } from 'lucide-react'
 import type { AgentView, AppState, Item } from '@shared/types'
-import { Avatar, cx, Dots, Logo, STATUS_LABEL, StatusDot } from '../ui'
+import { useT } from '../i18n'
+import { Avatar, cx, Dots, Logo, StatusDot } from '../ui'
 
 export type Selection = { kind: 'agent'; id: string } | { kind: 'board' } | { kind: 'resources' }
 
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props): ReactNode {
+  const t = useT()
   const master = state.agents.find((a) => a.isMaster)
   const subs = state.agents.filter((a) => !a.isMaster)
   const isSel = (id: string): boolean => selected?.kind === 'agent' && selected.id === id
@@ -39,14 +41,15 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
             Agents<span className="text-neon">Team</span>
           </div>
           <div className="hud !text-[9px] !tracking-[0.18em]">
-            {online}/{state.agents.length} online{busy ? ` · ${busy} active` : ''}
+            {t('side.online', { online, total: state.agents.length })}
+            {busy ? ` · ${t('side.active', { n: busy })}` : ''}
           </div>
         </div>
       </div>
 
       {/* Master agent */}
       <div className="px-3">
-        <SectionTitle>// master node</SectionTitle>
+        <SectionTitle>{t('side.master')}</SectionTitle>
         {master ? (
           <button
             onClick={() => onSelect({ kind: 'agent', id: master.id })}
@@ -75,14 +78,14 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
             onClick={onAdd}
             className="w-full rounded-xl border border-dashed border-accent/25 p-3 text-left text-sm text-muted transition hover:border-accent/50 hover:text-fg cursor-pointer"
           >
-            还没有主 Agent，点击接入第一个 Agent
+            {t('side.noMaster')}
           </button>
         )}
       </div>
 
       {/* Sub agents */}
       <div className="mt-5 flex min-h-0 flex-1 flex-col px-3">
-        <SectionTitle right={subs.length ? String(subs.length).padStart(2, '0') : undefined}>// sub agents</SectionTitle>
+        <SectionTitle right={subs.length ? String(subs.length).padStart(2, '0') : undefined}>{t('side.subs')}</SectionTitle>
         <div className="relative -mx-1 flex-1 overflow-y-auto px-1">
           {subs.length > 0 && <div className="absolute top-2 bottom-2 left-[22px] w-px bg-gradient-to-b from-accent/30 via-accent/10 to-transparent" />}
           {subs.map((a) => (
@@ -104,7 +107,7 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
           ))}
           {!subs.length && master && (
             <div className="px-2 py-3 text-xs leading-relaxed text-muted">
-              接入更多 Agent 作为子 Agent，主 Agent 会把任务分派给它们。
+              {t('side.noSubs')}
             </div>
           )}
         </div>
@@ -115,21 +118,21 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
           active={selected?.kind === 'board'}
           onClick={() => onSelect({ kind: 'board' })}
           icon={<LayoutGrid size={16} />}
-          label="任务看板"
+          label={t('side.board')}
           badge={openTasks ? String(openTasks) : undefined}
         />
         <NavButton
           active={selected?.kind === 'resources'}
           onClick={() => onSelect({ kind: 'resources' })}
           icon={<Blocks size={16} />}
-          label="技能与 MCP"
+          label={t('side.resources')}
           note={skillCount || toolCount ? `${skillCount} · ${toolCount}` : undefined}
         />
-        <NavButton onClick={onAdd} icon={<Plus size={16} />} label="接入 Agent" />
-        <NavButton onClick={onSettings} icon={<Settings size={16} />} label="设置" />
+        <NavButton onClick={onAdd} icon={<Plus size={16} />} label={t('side.connect')} />
+        <NavButton onClick={onSettings} icon={<Settings size={16} />} label={t('side.settings')} />
         <div
           className="mt-1.5 flex items-center gap-2 rounded-lg border border-line/70 bg-black/20 px-2.5 py-1.5 font-mono text-[10.5px] text-muted"
-          title={state.hubError ?? 'Hub 运行中'}
+          title={state.hubError ?? t('side.hubRunning')}
         >
           <span className={cx('size-1.5 rounded-full dot-glow', state.hubError ? 'bg-bad text-bad' : 'bg-ok text-ok')} />
           <span className="text-accent/60">HUB</span>
@@ -141,12 +144,13 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
 }
 
 function AgentMeta({ agent, current }: { agent: AgentView; current?: Item }): ReactNode {
+  const t = useT()
   if (agent.status === 'working') {
     return (
       <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
         <StatusDot status="working" />
         <span className="shrink-0 font-mono text-warn">
-          执行中
+          {t('agent.running')}
           <Dots />
         </span>
         {current && <span className="truncate text-fg/55">{current.content.replace(/\s+/g, ' ')}</span>}
@@ -156,10 +160,10 @@ function AgentMeta({ agent, current }: { agent: AgentView; current?: Item }): Re
   return (
     <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
       <StatusDot status={agent.status} />
-      <span>{STATUS_LABEL[agent.status]}</span>
+      <span>{t(`status.${agent.status}`)}</span>
       <span className="opacity-40">/</span>
       {agent.kind === 'cli' ? <Terminal size={11} /> : <Link2 size={11} />}
-      <span>{agent.kind === 'cli' ? 'CLI 托管' : '提示词接入'}</span>
+      <span>{t(agent.kind === 'cli' ? 'kind.cli' : 'kind.prompt')}</span>
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, ChevronDown, ChevronRight, Copy, Crown, Pencil, Square, Trash2 } from 'lucide-react'
 import type { AgentView, AppState, Item } from '@shared/types'
-import { Avatar, Button, cx, ItemBadge, STATUS_LABEL, StatusDot, timeAgo } from '../ui'
+import { useT } from '../i18n'
+import { Avatar, Button, cx, ItemBadge, StatusDot, timeAgo } from '../ui'
 
 interface Props {
   state: AppState
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNode {
+  const t = useT()
   const items = state.items.filter(
     (i) => i.to === agent.id && (i.type === 'user_message' || i.type === 'task')
   )
@@ -24,7 +26,7 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
   }, [lastKey, agent.id])
 
   const remove = async (): Promise<void> => {
-    if (confirm(`确定移除 ${agent.name}？它未完成的任务会被取消。`)) await window.api.removeAgent(agent.id)
+    if (confirm(t('chat.confirmRemove', { name: agent.name }))) await window.api.removeAgent(agent.id)
   }
 
   return (
@@ -36,31 +38,31 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
             <span className="truncate font-semibold">{agent.name}</span>
             {agent.isMaster && (
               <span className="flex items-center gap-1 rounded border border-warn/30 bg-warn/10 px-1.5 py-px font-mono text-[10.5px] text-warn">
-                <Crown size={11} /> 主 Agent
+                <Crown size={11} /> {t('chat.masterBadge')}
               </span>
             )}
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted">
             <StatusDot status={agent.status} />
-            {STATUS_LABEL[agent.status]}
+            {t(`status.${agent.status}`)}
             {agent.description && <span className="truncate">· {agent.description}</span>}
           </div>
         </div>
         <div className="no-drag flex items-center gap-1">
           {!agent.isMaster && (
             <Button onClick={() => void window.api.setMaster(agent.id)}>
-              <Crown size={15} /> 设为主 Agent
+              <Crown size={15} /> {t('chat.makeMaster')}
             </Button>
           )}
           {agent.kind === 'prompt' && (
             <Button onClick={onShowPrompt}>
-              <Copy size={15} /> 接入提示词
+              <Copy size={15} /> {t('chat.joinPrompt')}
             </Button>
           )}
-          <Button onClick={onEdit} title="编辑">
+          <Button onClick={onEdit} title={t('common.edit')}>
             <Pencil size={15} />
           </Button>
-          <Button variant="danger" onClick={() => void remove()} title="移除">
+          <Button variant="danger" onClick={() => void remove()} title={t('common.remove')}>
             <Trash2 size={15} />
           </Button>
         </div>
@@ -72,8 +74,8 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
           {!items.length && (
             <div className="mt-16 text-center text-sm text-muted">
               {agent.isMaster
-                ? '把需求告诉主 Agent，它会拆分任务并分派给子 Agent，再汇总结果给你。'
-                : '直接给这个子 Agent 发消息，或者让主 Agent 给它分派任务。'}
+                ? t('chat.emptyMaster')
+                : t('chat.emptySub')}
             </div>
           )}
           {items.map((it) => (
@@ -88,15 +90,16 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
 }
 
 function JoinHint({ agent, onShow }: { agent: AgentView; onShow: () => void }): ReactNode {
+  const t = useT()
   return (
     <div className="glass neon-border scanline mb-6 rounded-xl p-4 text-sm">
-      <div className="hud mb-1">// awaiting uplink</div>
-      <div className="font-medium">等待 {agent.name} 接入</div>
+      <div className="hud mb-1">{t('chat.awaitHud')}</div>
+      <div className="font-medium">{t('chat.await', { name: agent.name })}</div>
       <div className="mt-1 text-muted">
-        复制接入提示词，粘贴到 Claude Code、Codex CLI、Gemini CLI、Cursor 等 Agent 客户端里发送。对方连上 Hub 后这里会显示为在线。
+        {t('chat.awaitDesc')}
       </div>
       <Button variant="primary" className="mt-3" onClick={onShow}>
-        <Copy size={14} /> 获取接入提示词
+        <Copy size={14} /> {t('chat.getPrompt')}
       </Button>
     </div>
   )
@@ -113,6 +116,7 @@ function Exchange({
   state: AppState
   byId: Map<string, AgentView>
 }): ReactNode {
+  const t = useT()
   const sender = item.from === 'user' ? null : byId.get(item.from)
   const subtasks = state.items.filter((i) => i.type === 'task' && i.parentId === item.id)
   const active = item.status === 'queued' || item.status === 'delivered'
@@ -130,8 +134,8 @@ function Exchange({
         <div className="glass rounded-xl p-3.5">
           <div className="mb-1.5 flex items-center gap-2 text-xs text-muted">
             {sender && <Avatar agent={sender} size={18} />}
-            <span>来自 {sender?.name ?? item.from} 的任务</span>
-            <span>· {timeAgo(item.createdAt)}</span>
+            <span>{t('chat.taskFrom', { name: sender?.name ?? item.from })}</span>
+            <span>· {timeAgo(item.createdAt, t)}</span>
           </div>
           <div className="selectable whitespace-pre-wrap text-[14px] leading-relaxed">{item.content}</div>
         </div>
@@ -149,7 +153,7 @@ function Exchange({
                 onClick={() => void window.api.cancelItem(item.id)}
                 className="flex items-center gap-1 hover:text-bad cursor-pointer"
               >
-                <Square size={10} /> 取消
+                <Square size={10} /> {t('common.cancel')}
               </button>
             )}
           </div>
@@ -184,11 +188,11 @@ function Exchange({
                 <span className="pulse font-mono text-[12.5px] text-accent/80">
                   {item.status === 'queued'
                     ? agent.status === 'offline'
-                      ? '排队中，等待 Agent 上线…'
-                      : '排队中…'
+                      ? t('chat.queuedOffline')
+                      : t('chat.queued')
                     : subtasks.some((t) => t.status === 'queued' || t.status === 'delivered')
-                      ? '等待子 Agent 汇报…'
-                      : '处理中…'}
+                      ? t('chat.waitingSubs')
+                      : t('chat.processing')}
                 </span>
               </div>
             )
@@ -229,6 +233,7 @@ function SubtaskRow({ task, agent }: { task: Item; agent?: AgentView }): ReactNo
 }
 
 function Composer({ agent }: { agent: AgentView }): ReactNode {
+  const t = useT()
   const [text, setText] = useState('')
   const [err, setErr] = useState('')
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -262,7 +267,7 @@ function Composer({ agent }: { agent: AgentView }): ReactNode {
               }
             }}
             rows={Math.min(8, Math.max(1, text.split('\n').length))}
-            placeholder={agent.isMaster ? `告诉主 Agent ${agent.name} 你想完成什么…` : `给 ${agent.name} 发消息…`}
+            placeholder={t(agent.isMaster ? 'chat.placeholderMaster' : 'chat.placeholderSub', { name: agent.name })}
             className="max-h-60 flex-1 resize-none bg-transparent text-[14px] leading-6 outline-none placeholder:text-slate-600"
           />
           <button
@@ -274,7 +279,7 @@ function Composer({ agent }: { agent: AgentView }): ReactNode {
           </button>
         </div>
         <div className="mt-1.5 px-1 font-mono text-[10.5px] text-muted">
-          {err ? <span className="text-bad">{err}</span> : 'Enter 发送 · Shift+Enter 换行'}
+          {err ? <span className="text-bad">{err}</span> : t('chat.hint')}
         </div>
       </div>
     </div>

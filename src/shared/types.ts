@@ -1,3 +1,5 @@
+import type { Lang, LangSetting } from './i18n'
+
 // Shared types between the Electron main process and the renderer.
 
 /** How an agent is connected to AgentsTeam. */
@@ -65,6 +67,34 @@ export interface Settings {
   port: number
   /** Listen on all interfaces so agents on other machines can join. */
   lan: boolean
+  /** UI language; 'system' follows the OS locale. */
+  language: LangSetting
+  /** Check for and download updates automatically. */
+  autoUpdate: boolean
+}
+
+export type UpdateStatus =
+  | 'disabled'
+  | 'idle'
+  | 'checking'
+  | 'none'
+  | 'downloading'
+  | 'ready'
+  | 'installing'
+  | 'error'
+
+export interface UpdateState {
+  status: UpdateStatus
+  /** Version of AgentsTeam that is running. */
+  current: string
+  /** Version found / downloaded. */
+  version: string | null
+  percent: number
+  error: string | null
+  /** Install automatically once no agent is running a task. */
+  installWhenIdle: boolean
+  /** Agents with tasks running or queued (updates wait for them). */
+  busy: number
 }
 
 export interface AgentView extends Agent {
@@ -120,6 +150,9 @@ export interface AppState {
   hubError: string | null
   skills: SkillInfo[]
   mcpServers: McpServerView[]
+  /** Resolved UI language. */
+  lang: Lang
+  update: UpdateState
 }
 
 export type NewMcpServer = Omit<McpServerConfig, 'id'>
@@ -158,4 +191,11 @@ export interface Api {
   updateMcpServer(id: string, cfg: Partial<NewMcpServer>): Promise<void>
   removeMcpServer(id: string): Promise<void>
   reconnectMcpServer(id: string): Promise<void>
+  // Updates
+  checkForUpdates(): Promise<void>
+  /** Restart and install the downloaded update now. */
+  installUpdate(): Promise<void>
+  /** Install automatically once every agent is idle. */
+  setInstallWhenIdle(on: boolean): Promise<void>
+  openReleases(): Promise<void>
 }

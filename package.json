@@ -16,10 +16,10 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "dist": "electron-vite build && electron-builder --config electron-builder.config.cjs",
-    "dist:mac": "electron-vite build && electron-builder --config electron-builder.config.cjs --mac",
-    "dist:win": "electron-vite build && electron-builder --config electron-builder.config.cjs --win",
-    "dist:linux": "electron-vite build && electron-builder --config electron-builder.config.cjs --linux",
+    "dist": "electron-vite build && electron-builder --config electron-builder.config.cjs --publish never",
+    "dist:mac": "electron-vite build && electron-builder --config electron-builder.config.cjs --mac --publish never",
+    "dist:win": "electron-vite build && electron-builder --config electron-builder.config.cjs --win --publish never",
+    "dist:linux": "electron-vite build && electron-builder --config electron-builder.config.cjs --linux --publish never",
     "version:show": "node scripts/version.cjs display",
     "version:patch": "node scripts/version.cjs bump patch",
     "version:minor": "node scripts/version.cjs bump minor",
@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "electron-updater": "^6.8.11",
     "zod": "^4.6.7"
   },
   "devDependencies": {

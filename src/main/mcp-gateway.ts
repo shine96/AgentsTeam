@@ -12,6 +12,7 @@ import type {
   McpToolInfo,
   NewMcpServer
 } from '@shared/types'
+import { t } from './i18n'
 import type { Store } from './store'
 import { TeamError } from './team'
 
@@ -83,8 +84,8 @@ export class McpGateway extends EventEmitter {
 
   add(cfg: NewMcpServer): void {
     const name = toolSafe(cfg.name)
-    if (!name) throw new TeamError('名称无效')
-    if (this.configs.some((c) => c.name === name)) throw new TeamError(`已存在 MCP 服务：${name}`)
+    if (!name) throw new TeamError(t('err.nameInvalid'))
+    if (this.configs.some((c) => c.name === name)) throw new TeamError(t('err.mcpExists', { name }))
     validate(cfg)
     const full: McpServerConfig = { ...cfg, name, id: randomBytes(4).toString('hex') }
     this.configs.push(full)
@@ -94,12 +95,12 @@ export class McpGateway extends EventEmitter {
 
   update(id: string, patch: Partial<NewMcpServer>): void {
     const c = this.configs.find((x) => x.id === id)
-    if (!c) throw new TeamError('MCP 服务不存在', 404)
+    if (!c) throw new TeamError(t('err.mcpNotFound'), 404)
     if (patch.name !== undefined) {
       const name = toolSafe(patch.name)
-      if (!name) throw new TeamError('名称无效')
+      if (!name) throw new TeamError(t('err.nameInvalid'))
       if (this.configs.some((x) => x.name === name && x.id !== id)) {
-        throw new TeamError(`已存在 MCP 服务：${name}`)
+        throw new TeamError(t('err.mcpExists', { name }))
       }
       patch = { ...patch, name }
     }
@@ -145,7 +146,7 @@ export class McpGateway extends EventEmitter {
       }
       conn.client = client
       client.onclose = () => {
-        if (this.conns.get(id) === conn && conn.status === 'connected') fail(new Error('连接已断开'))
+        if (this.conns.get(id) === conn && conn.status === 'connected') fail(new Error(t('err.mcpDisconnected')))
       }
       const { tools } = await client.listTools()
       conn.tools = tools.map((t) => ({
@@ -219,12 +220,12 @@ export class McpGateway extends EventEmitter {
 }
 
 function validate(c: NewMcpServer): void {
-  if (c.transport === 'stdio' && !c.command.trim()) throw new TeamError('请填写启动命令')
+  if (c.transport === 'stdio' && !c.command.trim()) throw new TeamError(t('err.mcpCommand'))
   if (c.transport === 'http') {
     try {
       new URL(c.url)
     } catch {
-      throw new TeamError('请填写有效的 URL')
+      throw new TeamError(t('err.mcpUrl'))
     }
   }
 }

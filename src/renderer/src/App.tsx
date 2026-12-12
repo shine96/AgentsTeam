@@ -6,6 +6,8 @@ import { AgentDialog, PromptDialog, SettingsDialog } from './components/Dialogs'
 import { Sidebar, type Selection } from './components/Sidebar'
 import { ResourcesView } from './components/ResourcesView'
 import { TaskBoard } from './components/TaskBoard'
+import { UpdateBanner } from './components/UpdateBanner'
+import { LangContext, useT } from './i18n'
 import { Button, Logo } from './ui'
 
 type Dialog =
@@ -39,6 +41,7 @@ export default function App(): ReactNode {
   const agent = state.agents.find((a) => a.id === selId)
 
   return (
+    <LangContext.Provider value={state.lang}>
     <div className="flex h-full">
       <Sidebar
         state={state}
@@ -47,6 +50,9 @@ export default function App(): ReactNode {
         onAdd={() => setDialog({ kind: 'add' })}
         onSettings={() => setDialog({ kind: 'settings' })}
       />
+      <div className="flex min-w-0 flex-1 flex-col">
+      <UpdateBanner update={state.update} />
+      <div className="flex min-h-0 flex-1">
       {sel?.kind === 'board' ? (
         <TaskBoard state={state} />
       ) : sel?.kind === 'resources' ? (
@@ -62,6 +68,8 @@ export default function App(): ReactNode {
       ) : (
         <Welcome onAdd={() => setDialog({ kind: 'add' })} />
       )}
+      </div>
+      </div>
 
       {dialog?.kind === 'add' && (
         <AgentDialog
@@ -76,25 +84,27 @@ export default function App(): ReactNode {
       {dialog?.kind === 'prompt' && <PromptDialog agent={dialog.agent} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'settings' && <SettingsDialog state={state} onClose={() => setDialog(null)} />}
     </div>
+    </LangContext.Provider>
   )
 }
 
 function Welcome({ onAdd }: { onAdd: () => void }): ReactNode {
+  const t = useT()
   return (
     <div className="drag grid flex-1 place-items-center">
       <div className="no-drag max-w-md text-center">
         <div className="mb-6 flex justify-center">
           <Logo size={96} />
         </div>
-        <div className="hud mb-2">// multi-agent command center</div>
+        <div className="hud mb-2">{t('welcome.hud')}</div>
         <h1 className="mb-3 text-3xl font-semibold tracking-tight">
-          组建你的 <span className="text-neon">Agent 团队</span>
+          {t('welcome.title')} <span className="text-neon">{t('welcome.titleAccent')}</span>
         </h1>
         <p className="mb-6 text-sm leading-relaxed text-muted">
-          接入 Claude Code、Codex、Gemini 等任意 Agent。只需一条提示词，或由 AgentsTeam 直接托管它们的命令行。指定一个主 Agent，由它拆分任务、分派给子 Agent，并把结果汇总给你。
+          {t('welcome.desc')}
         </p>
         <Button variant="primary" onClick={onAdd} className="px-4 py-2">
-          <Plus size={16} /> 接入第一个 Agent
+          <Plus size={16} /> {t('welcome.cta')}
         </Button>
       </div>
     </div>

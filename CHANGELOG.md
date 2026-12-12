@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Interface in Chinese, English and Japanese, following the system language by default (Settings → Language).
+- Automatic updates from GitHub Releases. Updates download in the background; while agents are running tasks the install is put on hold, with options to update automatically once they finish, update now, or install on quit.
+- Settings: language, automatic update toggle, current version and a “Check for updates” button.
+
+### Changed
+
+- Releases now include `latest*.yml`, `.blockmap` and macOS `.zip` files for the updater.
+- On macOS, unsigned builds cannot replace themselves; when an update fails, AgentsTeam offers to open the downloads page.
+
 ## [0.01.000] - 2026-12-12
 
 ### Added

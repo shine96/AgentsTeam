@@ -11,6 +11,7 @@ import {
 } from 'node:fs'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import type { SkillInfo } from '@shared/types'
+import { t } from './i18n'
 import type { Store } from './store'
 import { TeamError } from './team'
 
@@ -84,9 +85,9 @@ export class SkillLibrary extends EventEmitter {
 
   create(name: string, description: string, body: string): void {
     const slug = slugify(name)
-    if (!slug) throw new TeamError('技能名称无效')
+    if (!slug) throw new TeamError(t('err.skillName'))
     const dir = join(this.dir, slug)
-    if (existsSync(dir)) throw new TeamError(`已存在技能：${slug}`)
+    if (existsSync(dir)) throw new TeamError(t('err.skillExists', { name: slug }))
     mkdirSync(dir, { recursive: true })
     const desc = description.replace(/\r?\n/g, ' ').trim()
     writeFileSync(
@@ -127,7 +128,7 @@ export class SkillLibrary extends EventEmitter {
       : safeReaddir(src)
           .map((n) => join(src, n))
           .filter((d) => existsSync(join(d, SKILL_FILE)))
-    if (!sources.length) throw new TeamError('该文件夹里没有找到 SKILL.md')
+    if (!sources.length) throw new TeamError(t('err.noSkillMd'))
     for (const s of sources) {
       const dest = join(this.dir, slugify(basename(s)) || 'skill')
       if (resolve(s) === resolve(dest)) continue

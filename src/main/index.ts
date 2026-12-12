@@ -4,11 +4,13 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
 import type { AppState, NewAgentInput, NewMcpServer, Settings } from '@shared/types'
 import { CliRunner } from './cli-runner'
 import { Hub } from './hub'
+import { currentLang, setLanguage, t } from './i18n'
 import { McpGateway } from './mcp-gateway'
 import { joinPrompt } from './prompts'
 import { SkillLibrary } from './skills'
 import { Store } from './store'
 import { Team, TeamError } from './team'
+import { Updater } from './updater'
 
 /** GUI apps on macOS/Linux don't inherit the login shell PATH; CLIs live there. */
 function fixPath(): void {
@@ -42,6 +44,9 @@ const runner = new CliRunner(team, () => ({
   skills: skills.enabled(),
   tools: gateway.tools()
 }))
+const updater = new Updater(team, () => team.settings.autoUpdate)
+
+const RELEASES_URL = 'https://github.com/shine96/AgentsTeam/releases'
 
 function snapshot(): AppState {
   return {
@@ -51,7 +56,9 @@ function snapshot(): AppState {
     hubUrl: hub.url,
     hubError: hub.error,
     skills: skills.list(),
-    mcpServers: gateway.views()
+    mcpServers: gateway.views(),
+    lang: currentLang(),
+    update: updater.view()
   }
 }
 
@@ -66,6 +73,7 @@ function push(): void {
 team.on('change', push)
 skills.on('change', push)
 gateway.on('change', push)
+updater.on('change', push)
 // Online/offline is time based: refresh periodically.
 setInterval(push, 15_000)
 
@@ -120,13 +128,14 @@ handle('cancelItem', (id: string) => team.cancel(id))
 handle('clearHistory', () => team.clearHistory())
 handle('getJoinPrompt', (id: string) => {
   const a = team.agent(id)
-  if (!a) throw new TeamError('Agent 不存在')
+  if (!a) throw new TeamError(t('err.agentNotFound'))
   return joinPrompt(a, hub.url)
 })
 handle('updateSettings', async (patch: Partial<Settings>) => {
   const restart = (patch.port !== undefined && patch.port !== team.settings.port) ||
     (patch.lan !== undefined && patch.lan !== team.settings.lan)
   team.updateSettings(patch)
+  if (patch.language) setLanguage(patch.language)
   if (restart) await hub.start()
   push()
 })
@@ -137,7 +146,7 @@ handle('createSkill', (name: string, description: string, body: string) =>
 )
 handle('importSkills', async () => {
   const r = await dialog.showOpenDialog(win!, {
-    title: '选择技能文件夹（包含 SKILL.md，或包含多个技能的文件夹）',
+    title: t('dialog.importSkills'),
     properties: ['openDirectory']
   })
   return r.canceled || !r.filePaths[0] ? 0 : skills.import(r.filePaths[0])
@@ -155,11 +164,18 @@ handle('updateMcpServer', (id: string, cfg: Partial<NewMcpServer>) => gateway.up
 handle('removeMcpServer', (id: string) => gateway.remove(id))
 handle('reconnectMcpServer', (id: string) => gateway.connect(id))
 
+handle('checkForUpdates', () => updater.check(true))
+handle('installUpdate', () => updater.install())
+handle('setInstallWhenIdle', (on: boolean) => updater.setInstallWhenIdle(on))
+handle('openReleases', () => shell.openExternal(RELEASES_URL))
+
 app.whenReady().then(async () => {
+  setLanguage(team.settings.language)
   await hub.start()
   runner.start()
   void gateway.start()
   createWindow()
+  updater.start()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
@@ -173,4 +189,5 @@ app.on('before-quit', () => {
   store.flush()
   void hub.stop()
   void gateway.stop()
+  updater.stop()
 })

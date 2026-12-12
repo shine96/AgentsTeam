@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { homedir } from 'node:os'
 import type { Agent, Item } from '@shared/types'
 import { cliMasterPlanPrompt, cliMasterReviewPrompt, cliTaskPrompt, parsePlan, type Resources } from './prompts'
+import { t } from './i18n'
 import type { Team } from './team'
 
 /** How many plan → delegate → review rounds a managed master may run. */
@@ -107,13 +108,13 @@ export class CliRunner {
       }
     }
     if (created.length) {
-      const note = [plan.reply, `已分派 ${created.length} 个子任务：`, ...created.map((c) => `• ${c}`)]
-      if (errors.length) note.push('分派失败：', ...errors.map((e) => `• ${e}`))
+      const note = [plan.reply, t('plan.assigned', { n: created.length }), ...created.map((c) => `• ${c}`)]
+      if (errors.length) note.push(t('plan.assignFailed'), ...errors.map((e) => `• ${e}`))
       this.team.progress(agent.id, msg.id, note.filter(Boolean).join('\n'))
       return
     }
     let reply = plan.reply || output.trim() || '(no output)'
-    if (errors.length) reply += `\n\n分派失败：\n${errors.map((e) => `• ${e}`).join('\n')}`
+    if (errors.length) reply += `\n\n${t('plan.assignFailed')}\n${errors.map((e) => `• ${e}`).join('\n')}`
     this.rounds.delete(msg.id)
     this.team.reply(agent.id, msg.id, reply)
   }
@@ -158,7 +159,7 @@ export class CliRunner {
         done()
         reject(
           new Error(
-            e.code === 'ENOENT' ? `找不到命令 "${cfg.command}"，请确认已安装并在 PATH 中` : e.message
+            e.code === 'ENOENT' ? t('err.commandNotFound', { cmd: cfg.command }) : e.message
           )
         )
       })
@@ -166,7 +167,7 @@ export class CliRunner {
         done()
         if (it.status === 'cancelled') return resolve('')
         if (code === 0) return resolve(out.trim())
-        const why = signal ? `被终止（${signal}，可能超时）` : `退出码 ${code}`
+        const why = signal ? t('err.killed', { signal }) : t('err.exitCode', { code: String(code) })
         reject(new Error(`${cfg.command} ${why}\n${(err || out).trim().slice(-4000)}`))
       })
       // The CLI may exit without reading stdin; ignore EPIPE instead of crashing.

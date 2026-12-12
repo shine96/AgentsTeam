@@ -14,7 +14,11 @@ module.exports = {
   artifactName: `\${productName}-${ver}-\${os}-\${arch}.\${ext}`,
   mac: {
     category: 'public.app-category.developer-tools',
-    target: [{ target: 'dmg', arch: ['arm64', 'x64'] }],
+    // zip is what the auto-updater downloads on macOS.
+    target: [
+      { target: 'dmg', arch: ['arm64', 'x64'] },
+      { target: 'zip', arch: ['arm64', 'x64'] }
+    ],
     // Unsigned by default; configure CSC_LINK / APPLE_ID secrets to sign & notarize.
     identity: null
   },
@@ -25,5 +29,7 @@ module.exports = {
     maintainer: 'shine96 <shine96@users.noreply.github.com>',
     target: ['AppImage', 'deb']
   },
-  publish: null
+  // Writes app-update.yml and latest*.yml for electron-updater. Uploading is
+  // done by the release workflow (builds run with --publish never).
+  publish: { provider: 'github', owner: 'shine96', repo: 'AgentsTeam', releaseType: 'prerelease' }
 }

@@ -52,6 +52,8 @@ A cross-platform desktop client (Windows · macOS · Linux) that turns Claude Co
 - **MCP gateway**: add local (stdio) or remote (HTTP) MCP services once. Every agent can call their tools, while secrets stay inside AgentsTeam.
 - **Local first**: the hub listens on this machine only by default and data is stored locally. An optional LAN mode lets agents on other computers join.
 - **Cross-platform**: installers for macOS, Windows and Linux, built and published automatically with versions in the `x.xx.xxx` format.
+- **Three languages**: the interface is available in Chinese, English and Japanese and follows the system language by default.
+- **Automatic updates**: new versions download in the background. While agents are running tasks the update waits, and you can choose to install it automatically once they finish.
 
 ## Tech stack
 
@@ -113,13 +115,14 @@ npm run dist    # build an installer for this platform
 
 ## Roadmap
 
-- [ ] Interface in English and Japanese (currently Chinese)
+- [x] Interface in Chinese, English and Japanese
+- [x] Automatic updates that wait for running tasks
 - [ ] Markdown rendering for replies
 - [ ] Live streaming output from hosted CLI agents
 - [ ] Per-agent permissions for skills and MCP tools
 - [ ] Task dependencies and long-term team memory
 - [ ] More agent presets (Cursor CLI, Aider, OpenCode, …)
-- [ ] Signed and notarized installers, automatic updates
+- [ ] Signed and notarized installers (in-place updates on macOS need a signed app)
 
 ## License
 

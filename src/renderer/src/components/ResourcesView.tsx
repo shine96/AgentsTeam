@@ -12,6 +12,7 @@ import {
   Wrench
 } from 'lucide-react'
 import type { AppState, McpServerView, McpTransport, NewMcpServer, SkillInfo } from '@shared/types'
+import { useT } from '../i18n'
 import { Button, cx, Field, inputCls, joinArgs, Modal, splitArgs, Toggle } from '../ui'
 
 type Tab = 'skills' | 'mcp'
@@ -20,6 +21,7 @@ const errMsg = (e: unknown): string =>
   e instanceof Error ? e.message.replace(/^Error invoking remote method '\w+': (Error: )?/, '') : String(e)
 
 export function ResourcesView({ state }: { state: AppState }): ReactNode {
+  const t = useT()
   const [tab, setTab] = useState<Tab>('skills')
   const [dialog, setDialog] = useState<
     | { kind: 'newSkill' }
@@ -37,7 +39,7 @@ export function ResourcesView({ state }: { state: AppState }): ReactNode {
   const importSkills = async (): Promise<void> => {
     try {
       const n = await window.api.importSkills()
-      if (n) flash(`已导入 ${n} 个技能`)
+      if (n) flash(t('res.imported', { n }))
     } catch (e) {
       flash(errMsg(e))
     }
@@ -46,35 +48,35 @@ export function ResourcesView({ state }: { state: AppState }): ReactNode {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <header className="drag border-b border-line/80 px-6 pt-4">
-        <div className="hud mb-0.5">// capability matrix</div>
+        <div className="hud mb-0.5">{t('res.hud')}</div>
         <div className="flex items-end justify-between">
           <div>
-            <div className="font-semibold">技能与 MCP</div>
-            <div className="text-xs text-muted">所有 Agent 共享：任务里会附带技能目录和工具列表，Agent 按需自动调用</div>
+            <div className="font-semibold">{t('res.title')}</div>
+            <div className="text-xs text-muted">{t('res.desc')}</div>
           </div>
           <div className="no-drag flex gap-1.5 pb-1">
             {tab === 'skills' ? (
               <>
                 <Button onClick={() => void importSkills()}>
-                  <FolderInput size={15} /> 导入文件夹
+                  <FolderInput size={15} /> {t('res.importFolder')}
                 </Button>
                 <Button variant="primary" onClick={() => setDialog({ kind: 'newSkill' })}>
-                  <Plus size={15} /> 新建技能
+                  <Plus size={15} /> {t('res.newSkill')}
                 </Button>
               </>
             ) : (
               <Button variant="primary" onClick={() => setDialog({ kind: 'mcp' })}>
-                <Plus size={15} /> 添加 MCP 服务
+                <Plus size={15} /> {t('res.addMcp')}
               </Button>
             )}
           </div>
         </div>
         <div className="no-drag mt-3 flex gap-5">
           <TabButton active={tab === 'skills'} onClick={() => setTab('skills')} icon={<Sparkles size={14} />}>
-            Skills 技能 <Count n={state.skills.length} />
+            {t('res.tabSkills')} <Count n={state.skills.length} />
           </TabButton>
           <TabButton active={tab === 'mcp'} onClick={() => setTab('mcp')} icon={<Wrench size={14} />}>
-            MCP 服务 <Count n={state.mcpServers.length} />
+            {t('res.tabMcp')} <Count n={state.mcpServers.length} />
           </TabButton>
         </div>
       </header>
@@ -91,8 +93,8 @@ export function ResourcesView({ state }: { state: AppState }): ReactNode {
               ))
             ) : (
               <Empty
-                title="还没有技能"
-                desc="技能是一个包含 SKILL.md 的文件夹（name、description 加使用说明，可附带脚本和参考文件）。可以新建，也可以直接导入 ~/.claude/skills 之类的技能目录。"
+                title={t('res.noSkills')}
+                desc={t('res.noSkillsDesc')}
               />
             )
           ) : state.mcpServers.length ? (
@@ -101,8 +103,8 @@ export function ResourcesView({ state }: { state: AppState }): ReactNode {
             ))
           ) : (
             <Empty
-              title="还没有 MCP 服务"
-              desc="AgentsTeam 作为 MCP 网关统一连接这些服务，所有 Agent 都能通过 Hub 调用它们的工具（工具名为 服务名__工具名）。支持 stdio 命令和 HTTP 地址。"
+              title={t('res.noMcp')}
+              desc={t('res.noMcpDesc')}
             />
           )}
         </div>
@@ -144,8 +146,9 @@ function Empty({ title, desc }: { title: string; desc: string }): ReactNode {
 }
 
 function SkillCard({ skill, onEdit }: { skill: SkillInfo; onEdit: () => void }): ReactNode {
+  const t = useT()
   const remove = async (): Promise<void> => {
-    if (confirm(`删除技能 ${skill.name}？其文件夹会被删除。`)) await window.api.removeSkill(skill.name)
+    if (confirm(t('res.confirmDeleteSkill', { name: skill.name }))) await window.api.removeSkill(skill.name)
   }
   return (
     <div className={cx('glass rise flex items-start gap-3 rounded-xl p-4 transition', !skill.enabled && 'opacity-55')}>
@@ -156,41 +159,43 @@ function SkillCard({ skill, onEdit }: { skill: SkillInfo; onEdit: () => void }):
         <div className="flex items-center gap-2">
           <span className="font-mono text-[13.5px] font-medium">{skill.name}</span>
           {skill.files.length > 0 && (
-            <span className="font-mono text-[10.5px] text-muted">+{skill.files.length} files</span>
+            <span className="font-mono text-[10.5px] text-muted">{t('res.files', { n: skill.files.length })}</span>
           )}
         </div>
-        <div className="mt-0.5 line-clamp-2 text-[13px] text-muted">{skill.description || '（没有 description，Agent 不容易判断何时使用）'}</div>
+        <div className="mt-0.5 line-clamp-2 text-[13px] text-muted">{skill.description || t('res.noDescription')}</div>
       </div>
       <div className="flex items-center gap-0.5">
-        <Button onClick={onEdit} title="编辑 SKILL.md">
+        <Button onClick={onEdit} title={t('res.editSkill')}>
           <Pencil size={14} />
         </Button>
-        <Button onClick={() => void window.api.revealSkill(skill.name)} title="在文件夹中显示">
+        <Button onClick={() => void window.api.revealSkill(skill.name)} title={t('res.reveal')}>
           <FolderOpen size={14} />
         </Button>
-        <Button variant="danger" onClick={() => void remove()} title="删除">
+        <Button variant="danger" onClick={() => void remove()} title={t('common.delete')}>
           <Trash2 size={14} />
         </Button>
         <span className="ml-2">
-          <Toggle on={skill.enabled} onChange={(v) => void window.api.setSkillEnabled(skill.name, v)} title="启用" />
+          <Toggle on={skill.enabled} onChange={(v) => void window.api.setSkillEnabled(skill.name, v)} title={t('common.enable')} />
         </span>
       </div>
     </div>
   )
 }
 
-const MCP_STATUS: Record<McpServerView['status'], [string, string]> = {
-  connected: ['已连接', 'bg-ok text-ok dot-glow'],
-  connecting: ['连接中', 'bg-warn text-warn dot-glow pulse'],
-  error: ['错误', 'bg-bad text-bad dot-glow'],
-  disabled: ['已停用', 'bg-slate-600 text-slate-600']
+const MCP_STATUS: Record<McpServerView['status'], string> = {
+  connected: 'bg-ok text-ok dot-glow',
+  connecting: 'bg-warn text-warn dot-glow pulse',
+  error: 'bg-bad text-bad dot-glow',
+  disabled: 'bg-slate-600 text-slate-600'
 }
 
 function McpCard({ server, onEdit }: { server: McpServerView; onEdit: () => void }): ReactNode {
+  const t = useT()
   const [open, setOpen] = useState(false)
-  const [label, dot] = MCP_STATUS[server.status]
+  const label = t(`mcp.${server.status}`)
+  const dot = MCP_STATUS[server.status]
   const remove = async (): Promise<void> => {
-    if (confirm(`移除 MCP 服务 ${server.name}？`)) await window.api.removeMcpServer(server.id)
+    if (confirm(t('mcp.confirmRemove', { name: server.name }))) await window.api.removeMcpServer(server.id)
   }
   return (
     <div className={cx('glass rise rounded-xl transition', server.status === 'disabled' && 'opacity-55')}>
@@ -208,7 +213,7 @@ function McpCard({ server, onEdit }: { server: McpServerView; onEdit: () => void
             <span className="flex items-center gap-1.5 text-[11.5px] text-muted">
               <span className={cx('size-1.5 rounded-full', dot)} />
               {label}
-              {server.status === 'connected' && ` · ${server.tools.length} 个工具`}
+              {server.status === 'connected' && ` · ${t('mcp.tools', { n: server.tools.length })}`}
             </span>
           </div>
           <div className="mt-0.5 truncate font-mono text-[11.5px] text-muted">
@@ -217,20 +222,20 @@ function McpCard({ server, onEdit }: { server: McpServerView; onEdit: () => void
           {server.error && <div className="mt-1 line-clamp-2 text-[12px] text-bad">{server.error}</div>}
         </div>
         <div className="flex items-center gap-0.5">
-          <Button onClick={() => void window.api.reconnectMcpServer(server.id)} title="重新连接">
+          <Button onClick={() => void window.api.reconnectMcpServer(server.id)} title={t('mcp.reconnect')}>
             <RefreshCw size={14} />
           </Button>
-          <Button onClick={onEdit} title="编辑">
+          <Button onClick={onEdit} title={t('common.edit')}>
             <Pencil size={14} />
           </Button>
-          <Button variant="danger" onClick={() => void remove()} title="移除">
+          <Button variant="danger" onClick={() => void remove()} title={t('common.remove')}>
             <Trash2 size={14} />
           </Button>
           <span className="ml-2">
             <Toggle
               on={server.enabled}
               onChange={(v) => void window.api.updateMcpServer(server.id, { enabled: v })}
-              title="启用"
+              title={t('common.enable')}
             />
           </span>
         </div>
@@ -239,15 +244,15 @@ function McpCard({ server, onEdit }: { server: McpServerView; onEdit: () => void
         <div className="border-t border-line/70 px-4 py-3">
           {server.tools.length ? (
             <div className="grid gap-1.5 sm:grid-cols-2">
-              {server.tools.map((t) => (
-                <div key={t.name} className="rounded-lg border border-line/70 bg-black/20 px-2.5 py-2">
-                  <div className="font-mono text-[12px] text-accent">{t.name}</div>
-                  <div className="line-clamp-2 text-[12px] text-muted">{t.description}</div>
+              {server.tools.map((tool) => (
+                <div key={tool.name} className="rounded-lg border border-line/70 bg-black/20 px-2.5 py-2">
+                  <div className="font-mono text-[12px] text-accent">{tool.name}</div>
+                  <div className="line-clamp-2 text-[12px] text-muted">{tool.description}</div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-[12.5px] text-muted">没有可用工具（未连接或服务未提供工具）</div>
+            <div className="text-[12.5px] text-muted">{t('mcp.noTools')}</div>
           )}
         </div>
       )}
@@ -255,20 +260,11 @@ function McpCard({ server, onEdit }: { server: McpServerView; onEdit: () => void
   )
 }
 
-const SKILL_TEMPLATE = `## 何时使用
-描述触发这个技能的场景。
-
-## 步骤
-1. ...
-2. ...
-
-## 注意事项
-- ...`
-
 function NewSkillDialog({ onClose }: { onClose: () => void }): ReactNode {
+  const t = useT()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [body, setBody] = useState(SKILL_TEMPLATE)
+  const [body, setBody] = useState(t('skill.template'))
   const [err, setErr] = useState('')
   const save = async (): Promise<void> => {
     try {
@@ -279,19 +275,19 @@ function NewSkillDialog({ onClose }: { onClose: () => void }): ReactNode {
     }
   }
   return (
-    <Modal title="新建技能" onClose={onClose} width={680}>
-      <Field label="名称" hint="用作文件夹名，例如 code-review、release-notes">
+    <Modal title={t('skill.newTitle')} onClose={onClose} width={680}>
+      <Field label={t('common.name')} hint={t('skill.nameHint')}>
         <input className={cx(inputCls, 'font-mono')} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label="描述：什么时候用（Agent 据此自动选择技能）">
+      <Field label={t('skill.desc')}>
         <input
           className={inputCls}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="例如：审查代码改动时使用，按团队规范给出问题清单"
+          placeholder={t('skill.descPh')}
         />
       </Field>
-      <Field label="使用说明（Markdown）">
+      <Field label={t('skill.body')}>
         <textarea
           className={cx(inputCls, 'h-64 resize-y font-mono text-[12.5px] leading-relaxed')}
           value={body}
@@ -300,9 +296,9 @@ function NewSkillDialog({ onClose }: { onClose: () => void }): ReactNode {
       </Field>
       {err && <div className="mb-3 text-sm text-bad">{err}</div>}
       <div className="flex justify-end gap-2">
-        <Button onClick={onClose}>取消</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button variant="primary" onClick={() => void save()}>
-          创建
+          {t('common.create')}
         </Button>
       </div>
     </Modal>
@@ -310,6 +306,7 @@ function NewSkillDialog({ onClose }: { onClose: () => void }): ReactNode {
 }
 
 function EditSkillDialog({ name, onClose }: { name: string; onClose: () => void }): ReactNode {
+  const t = useT()
   const [content, setContent] = useState<string | null>(null)
   const [err, setErr] = useState('')
   useEffect(() => {
@@ -324,7 +321,7 @@ function EditSkillDialog({ name, onClose }: { name: string; onClose: () => void 
     }
   }
   return (
-    <Modal title={`编辑 ${name}/SKILL.md`} onClose={onClose} width={760}>
+    <Modal title={t('skill.editTitle', { name })} onClose={onClose} width={760}>
       <textarea
         className={cx(inputCls, 'h-[52vh] resize-y font-mono text-[12.5px] leading-relaxed')}
         value={content ?? ''}
@@ -333,9 +330,9 @@ function EditSkillDialog({ name, onClose }: { name: string; onClose: () => void 
       />
       {err && <div className="mt-3 text-sm text-bad">{err}</div>}
       <div className="mt-4 flex justify-end gap-2">
-        <Button onClick={onClose}>取消</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button variant="primary" disabled={content === null} onClick={() => void save()}>
-          保存
+          {t('common.save')}
         </Button>
       </div>
     </Modal>
@@ -357,6 +354,7 @@ const formatPairs = (r: Record<string, string>, sep: string): string =>
     .join('\n')
 
 function McpDialog({ server, onClose }: { server?: McpServerView; onClose: () => void }): ReactNode {
+  const t = useT()
   const [name, setName] = useState(server?.name ?? '')
   const [transport, setTransport] = useState<McpTransport>(server?.transport ?? 'stdio')
   const [command, setCommand] = useState(server?.command ?? 'npx')
@@ -387,22 +385,22 @@ function McpDialog({ server, onClose }: { server?: McpServerView; onClose: () =>
   }
 
   return (
-    <Modal title={server ? `编辑 ${server.name}` : '添加 MCP 服务'} onClose={onClose} width={620}>
-      <Field label="名称" hint="作为工具名前缀，只能包含字母、数字、_ 和 -，例如 github → github__create_issue">
+    <Modal title={server ? t('mcp.editTitle', { name: server.name }) : t('res.addMcp')} onClose={onClose} width={620}>
+      <Field label={t('common.name')} hint={t('mcp.nameHint')}>
         <input className={cx(inputCls, 'font-mono')} value={name} onChange={(e) => setName(e.target.value)} placeholder="github" />
       </Field>
-      <Field label="连接方式">
+      <Field label={t('mcp.transport')}>
         <div className="flex gap-1.5">
-          {(['stdio', 'http'] as McpTransport[]).map((t) => (
+          {(['stdio', 'http'] as McpTransport[]).map((tr) => (
             <button
-              key={t}
-              onClick={() => setTransport(t)}
+              key={tr}
+              onClick={() => setTransport(tr)}
               className={cx(
                 'rounded-lg border px-3 py-1.5 text-sm cursor-pointer',
-                transport === t ? 'border-accent/50 bg-accent/10 text-accent' : 'border-line text-muted hover:text-fg'
+                transport === tr ? 'border-accent/50 bg-accent/10 text-accent' : 'border-line text-muted hover:text-fg'
               )}
             >
-              {t === 'stdio' ? '本地命令 (stdio)' : '远程地址 (HTTP)'}
+              {tr === 'stdio' ? t('mcp.stdio') : t('mcp.http')}
             </button>
           ))}
         </div>
@@ -410,14 +408,14 @@ function McpDialog({ server, onClose }: { server?: McpServerView; onClose: () =>
       {transport === 'stdio' ? (
         <>
           <div className="grid grid-cols-[1fr_2.4fr] gap-3">
-            <Field label="命令">
+            <Field label={t('common.command')}>
               <input className={cx(inputCls, 'font-mono')} value={command} onChange={(e) => setCommand(e.target.value)} />
             </Field>
-            <Field label="参数">
+            <Field label={t('common.args')}>
               <input className={cx(inputCls, 'font-mono')} value={args} onChange={(e) => setArgs(e.target.value)} />
             </Field>
           </div>
-          <Field label="环境变量（每行 KEY=VALUE）">
+          <Field label={t('mcp.env')}>
             <textarea
               className={cx(inputCls, 'h-20 resize-y font-mono text-[12.5px]')}
               value={env}
@@ -428,7 +426,7 @@ function McpDialog({ server, onClose }: { server?: McpServerView; onClose: () =>
         </>
       ) : (
         <>
-          <Field label="URL" hint="Streamable HTTP，自动回退到旧版 SSE">
+          <Field label="URL" hint={t('mcp.urlHint')}>
             <input
               className={cx(inputCls, 'font-mono')}
               value={url}
@@ -436,7 +434,7 @@ function McpDialog({ server, onClose }: { server?: McpServerView; onClose: () =>
               placeholder="https://example.com/mcp"
             />
           </Field>
-          <Field label="请求头（每行 Key: Value）">
+          <Field label={t('mcp.headers')}>
             <textarea
               className={cx(inputCls, 'h-20 resize-y font-mono text-[12.5px]')}
               value={headers}
@@ -446,12 +444,12 @@ function McpDialog({ server, onClose }: { server?: McpServerView; onClose: () =>
           </Field>
         </>
       )}
-      <div className="-mt-1 mb-4 text-xs text-muted/80">密钥保存在本机的 AgentsTeam 数据文件中，不会发给 Agent；Agent 只能通过 Hub 调用工具。</div>
+      <div className="-mt-1 mb-4 text-xs text-muted/80">{t('mcp.secretsNote')}</div>
       {err && <div className="mb-3 text-sm text-bad">{err}</div>}
       <div className="flex justify-end gap-2">
-        <Button onClick={onClose}>取消</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button variant="primary" onClick={() => void save()}>
-          {server ? '保存并重连' : '添加并连接'}
+          {server ? t('mcp.saveReconnect') : t('mcp.addConnect')}
         </Button>
       </div>
     </Modal>

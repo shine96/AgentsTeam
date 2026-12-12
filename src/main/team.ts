@@ -9,6 +9,7 @@ import type {
   NewAgentInput,
   Settings
 } from '@shared/types'
+import { t } from './i18n'
 import type { Store } from './store'
 
 /** A prompt agent counts as online if it polled the hub within this window. */
@@ -93,15 +94,29 @@ export class Team extends EventEmitter {
     return Date.now() - a.lastSeen < ONLINE_WINDOW_MS ? 'idle' : 'offline'
   }
 
+  /**
+   * Agents that are busy: running an item, or with work queued while they
+   * are reachable. Updates wait until this is 0.
+   */
+  busyCount(): number {
+    let n = 0
+    for (const a of this.agents) {
+      const st = this.status(a)
+      const queued = this.items.some((i) => i.to === a.id && i.status === 'queued' && i.type !== 'result')
+      if (st === 'working' || (queued && st !== 'offline')) n++
+    }
+    return n
+  }
+
   views(): AgentView[] {
     return this.agents.map((a) => ({ ...a, status: this.status(a), isMaster: this.isMaster(a.id) }))
   }
 
   addAgent(input: NewAgentInput): Agent {
     const name = input.name.trim()
-    if (!name) throw new TeamError('名称不能为空')
-    if (this.agent(name)) throw new TeamError(`已存在同名 Agent：${name}`)
-    if (input.kind === 'cli' && !input.cli?.command.trim()) throw new TeamError('请填写 CLI 命令')
+    if (!name) throw new TeamError(t('err.nameEmpty'))
+    if (this.agent(name)) throw new TeamError(t('err.agentExists', { name }))
+    if (input.kind === 'cli' && !input.cli?.command.trim()) throw new TeamError(t('err.cliCommand'))
     const a: Agent = {
       id: shortId(),
       name,
@@ -121,12 +136,12 @@ export class Team extends EventEmitter {
 
   updateAgent(id: string, patch: Partial<NewAgentInput>): void {
     const a = this.agent(id)
-    if (!a) throw new TeamError('Agent 不存在', 404)
+    if (!a) throw new TeamError(t('err.agentNotFound'), 404)
     if (patch.name !== undefined) {
       const name = patch.name.trim()
       const other = this.agent(name)
-      if (!name) throw new TeamError('名称不能为空')
-      if (other && other.id !== a.id) throw new TeamError(`已存在同名 Agent：${name}`)
+      if (!name) throw new TeamError(t('err.nameEmpty'))
+      if (other && other.id !== a.id) throw new TeamError(t('err.agentExists', { name }))
       a.name = name
     }
     if (patch.description !== undefined) a.description = patch.description.trim()
@@ -139,7 +154,7 @@ export class Team extends EventEmitter {
     if (!a) return
     for (const it of this.items) {
       if (it.to === a.id && (it.status === 'queued' || it.status === 'delivered')) {
-        this.finish(it, 'cancelled', 'Agent 已被移除')
+        this.finish(it, 'cancelled', t('reason.agentRemoved'))
       }
     }
     this.store.data.agents = this.agents.filter((x) => x.id !== a.id)
@@ -149,7 +164,7 @@ export class Team extends EventEmitter {
   }
 
   setMaster(id: string | null): void {
-    if (id && !this.agent(id)) throw new TeamError('Agent 不存在', 404)
+    if (id && !this.agent(id)) throw new TeamError(t('err.agentNotFound'), 404)
     this.settings.masterId = id
     this.changed()
   }
@@ -195,17 +210,17 @@ export class Team extends EventEmitter {
   /** The user writes to an agent (normally the master). */
   sendUserMessage(to: string, content: string): Item {
     const a = this.agent(to)
-    if (!a) throw new TeamError('Agent 不存在', 404)
-    if (!content.trim()) throw new TeamError('消息不能为空')
+    if (!a) throw new TeamError(t('err.agentNotFound'), 404)
+    if (!content.trim()) throw new TeamError(t('err.messageEmpty'))
     return this.create('user_message', 'user', a.id, content)
   }
 
   /** An agent (the master) or the user assigns a task to another agent. */
   assign(from: string, to: string, content: string, parentId?: string): Item {
     const target = this.agent(to)
-    if (!target) throw new TeamError(`找不到 Agent：${to}`, 404)
-    if (target.id === from) throw new TeamError('不能把任务分配给自己')
-    if (!content.trim()) throw new TeamError('任务内容不能为空')
+    if (!target) throw new TeamError(t('err.agentNotFoundNamed', { name: to }), 404)
+    if (target.id === from) throw new TeamError(t('err.assignSelf'))
+    if (!content.trim()) throw new TeamError(t('err.taskEmpty'))
     if (parentId && !this.item(parentId)) parentId = undefined
     return this.create('task', from, target.id, content, parentId)
   }
@@ -276,9 +291,9 @@ export class Team extends EventEmitter {
 
   private own(agentId: string, itemId: string): Item {
     const it = this.item(itemId)
-    if (!it || it.to !== agentId) throw new TeamError(`找不到条目：${itemId}`, 404)
+    if (!it || it.to !== agentId) throw new TeamError(t('err.itemNotFound', { id: itemId }), 404)
     if (it.status === 'done' || it.status === 'failed' || it.status === 'cancelled') {
-      throw new TeamError(`条目 ${itemId} 已结束（${it.status}）`, 409)
+      throw new TeamError(t('err.itemFinished', { id: itemId, status: it.status }), 409)
     }
     return it
   }
@@ -305,7 +320,7 @@ export class Team extends EventEmitter {
   cancel(itemId: string): void {
     const it = this.item(itemId)
     if (!it || (it.status !== 'queued' && it.status !== 'delivered')) return
-    this.finish(it, 'cancelled', '已被用户取消')
+    this.finish(it, 'cancelled', t('reason.cancelled'))
     this.emit('cancel', it.id)
   }
 

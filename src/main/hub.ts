@@ -4,6 +4,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import type { Agent } from '@shared/types'
+import { t } from './i18n'
 import type { McpGateway } from './mcp-gateway'
 import { formatItem, rosterText, skillCatalog, toolCatalog } from './prompts'
 import type { SkillLibrary } from './skills'
@@ -50,7 +51,7 @@ export class Hub {
     await new Promise<void>((resolve) => {
       server.once('error', (e: NodeJS.ErrnoException) => {
         this.error =
-          e.code === 'EADDRINUSE' ? `端口 ${port} 已被占用，请在设置中更换端口` : e.message
+          e.code === 'EADDRINUSE' ? t('err.portInUse', { port }) : e.message
         resolve()
       })
       server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {

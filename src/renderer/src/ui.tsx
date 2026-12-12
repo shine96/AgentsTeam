@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
 import { X } from 'lucide-react'
 import type { AgentStatus, AgentView, ItemStatus } from '@shared/types'
+import { useT, type T } from './i18n'
 
 export const cx = (...c: (string | false | null | undefined)[]): string => c.filter(Boolean).join(' ')
 
@@ -27,11 +28,6 @@ const STATUS_COLOR: Record<AgentStatus, string> = {
   offline: 'bg-slate-600 text-slate-600',
   idle: 'bg-ok text-ok dot-glow',
   working: 'bg-warn text-warn dot-glow pulse'
-}
-export const STATUS_LABEL: Record<AgentStatus, string> = {
-  offline: '离线',
-  idle: '在线',
-  working: '工作中'
 }
 
 export function StatusDot({ status }: { status: AgentStatus }): ReactNode {
@@ -130,16 +126,18 @@ export function Logo({ size = 28 }: { size?: number }): ReactNode {
   )
 }
 
-const ITEM_STATUS: Record<ItemStatus, [string, string]> = {
-  queued: ['排队中', 'text-muted border-line bg-white/[0.02]'],
-  delivered: ['进行中', 'text-warn border-warn/30 bg-warn/5'],
-  done: ['完成', 'text-ok border-ok/30 bg-ok/5'],
-  failed: ['失败', 'text-bad border-bad/30 bg-bad/5'],
-  cancelled: ['已取消', 'text-muted border-line bg-white/[0.02]']
+const ITEM_STATUS: Record<ItemStatus, string> = {
+  queued: 'text-muted border-line bg-white/[0.02]',
+  delivered: 'text-warn border-warn/30 bg-warn/5',
+  done: 'text-ok border-ok/30 bg-ok/5',
+  failed: 'text-bad border-bad/30 bg-bad/5',
+  cancelled: 'text-muted border-line bg-white/[0.02]'
 }
 
 export function ItemBadge({ status }: { status: ItemStatus }): ReactNode {
-  const [label, cls] = ITEM_STATUS[status]
+  const t = useT()
+  const label = t(`item.${status}`)
+  const cls = ITEM_STATUS[status]
   return <span className={cx('rounded border px-1.5 py-px font-mono text-[10.5px] tracking-wide shrink-0', cls)}>{label}</span>
 }
 
@@ -209,11 +207,11 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 export const inputCls =
   'w-full rounded-lg border border-line bg-[#070b15]/80 px-3 py-2 text-sm outline-none transition focus:border-accent/60 focus:shadow-[0_0_0_3px_rgba(34,211,238,.12)] placeholder:text-slate-600'
 
-export function timeAgo(ts: number): string {
+export function timeAgo(ts: number, t: T): string {
   const s = Math.floor((Date.now() - ts) / 1000)
-  if (s < 60) return '刚刚'
-  if (s < 3600) return `${Math.floor(s / 60)} 分钟前`
-  if (s < 86400) return `${Math.floor(s / 3600)} 小时前`
+  if (s < 60) return t('time.now')
+  if (s < 3600) return t('time.minutes', { n: Math.floor(s / 60) })
+  if (s < 86400) return t('time.hours', { n: Math.floor(s / 3600) })
   return new Date(ts).toLocaleDateString()
 }
 
