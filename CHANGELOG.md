@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.005] - 2026-12-12
+
 ### Added
 
 - HTML preview in a side pane: “Open on the right” shows the page next to the chat at full height, with preview/code, reload, open in browser and close. Drag its left edge to resize; the width is remembered. Toolbar and header buttons collapse to icons when space is tight.
@@ -103,7 +105,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...HEAD
+[0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
 [0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
 [0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003
 [0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002

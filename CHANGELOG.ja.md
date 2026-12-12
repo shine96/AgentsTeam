@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.005] - 2026-12-12
+
 ### 追加
 
 - HTML プレビューを右側のパネルで表示できるようにしました。「右側で開く」で会話の横に全高で表示し、プレビュー/コードの切り替え、再読み込み、ブラウザで開く、閉じるが使えます。左端をドラッグして幅を変えられ、幅は記憶されます。幅が狭いときはツールバーと上部のボタンをアイコンだけで表示します。
@@ -103,7 +105,8 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...HEAD
+[0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
 [0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
 [0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003
 [0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002

@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.005] - 2026-12-12
+
 ### 新增
 
 - HTML 预览支持右侧窗口模式：点「在右侧打开」，页面在对话右边整列显示，可切换预览/代码、重新加载、在浏览器中打开或关闭。拖动左边缘可调整宽度，宽度会被记住。空间较窄时，工具栏和顶部按钮只显示图标。
@@ -103,7 +105,8 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...HEAD
+[0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
 [0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
 [0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003
 [0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002
