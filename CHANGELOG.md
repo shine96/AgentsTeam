@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.012] - 2026-12-12
+
 ### Changed
 
 - Agents join over ACP (Agent Client Protocol) with a live socket.io connection; pasting the join prompt is all it takes. AgentsTeam is the ACP client and each agent an ACP agent: work arrives as `session/prompt`, progress and answers come back as `session/update`. Agents that speak ACP themselves can connect directly (see the ACP details tab of the join prompt). Integration version 6.
@@ -162,7 +164,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.011...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.012...HEAD
+[0.01.012]: https://github.com/shine96/AgentsTeam/compare/v0.01.011...v0.01.012
 [0.01.011]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...v0.01.011
 [0.01.010]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...v0.01.010
 [0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009

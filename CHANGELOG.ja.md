@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.012] - 2026-12-12
+
 ### 変更
 
 - エージェントは ACP（Agent Client Protocol）で接続するようになり、通信は socket.io でリアルタイムに行います。接続プロンプトをエージェントに渡すだけで接続できます。AgentsTeam が ACP クライアント、各エージェントが ACP エージェントで、作業は `session/prompt` で届き、進捗と回答は `session/update` で返します。ACP に対応したエージェントは直接接続できます（接続プロンプトの「ACP の詳細」を参照）。接続バージョンは 6 です。
@@ -162,7 +164,8 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.011...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.012...HEAD
+[0.01.012]: https://github.com/shine96/AgentsTeam/compare/v0.01.011...v0.01.012
 [0.01.011]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...v0.01.011
 [0.01.010]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...v0.01.010
 [0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009
