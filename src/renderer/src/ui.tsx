@@ -176,10 +176,13 @@ export function Modal({
   flush?: boolean
 }): ReactNode {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-overlay/60 backdrop-blur-md" onMouseDown={onClose}>
+    // No backdrop blur here: a full-window blur is redone on every frame that
+    // anything behind it moves (snow, previews, working agents), and on slower
+    // GPUs the dialog then stops repainting while still taking clicks.
+    <div className="fixed inset-0 z-50 grid place-items-center bg-overlay/75" onMouseDown={onClose}>
       <div
         className="glass-strong neon-border neon-glow rise max-h-[88vh] overflow-auto rounded-2xl"
-        style={{ width }}
+        style={{ width, backdropFilter: 'none', backgroundColor: 'var(--color-bg)' }}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">

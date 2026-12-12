@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Dialogs (Settings, Connect agent, ...) could stop updating on screen while still taking clicks, which made the window look frozen and CLI presets look unselectable, especially with the Christmas theme, a preview pane or busy agents. Dialogs no longer blur the whole window behind them.
+
 ## [0.01.009] - 2026-12-12
 
 ### Added
