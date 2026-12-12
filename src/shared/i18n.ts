@@ -143,7 +143,7 @@ const zh = {
   // prompt dialog
   'prompt.title': '{name} 的接入提示词',
   'prompt.desc':
-    '把下面这段提示词完整粘贴到 Claude Code、Codex CLI、Gemini CLI、Cursor 等能执行命令的 Agent 客户端里发送。它会连接到本机 Hub，循环领取任务并汇报结果。提示词里带有专属 token，请勿外传。',
+    '把下面这段提示词完整粘贴到 Claude Code、Codex CLI、Gemini CLI、Cursor 等支持 MCP 的 Agent 客户端里发送。Agent 会添加 agentsteam MCP 服务器（需要 Node.js 18+），通过 WebSocket 长连接到本机 Hub，循环领取任务并汇报结果；首次添加后可能需要重启一次 Agent。提示词里带有专属 token，请勿外传。',
   'prompt.copy': '复制提示词',
   'prompt.copied': '已复制',
 
@@ -250,6 +250,7 @@ const zh = {
   'err.mcpUrl': '请填写有效的 URL',
   'err.skillName': '技能名称无效',
   'err.skillExists': '已存在技能：{name}',
+  'err.noForward': '这是 Hub 发给你本人的消息（通讯验证或对接更新），请自己处理并回复，不要转发给其他 Agent',
   'err.noThemeJson': '该文件夹里没有找到有效的 theme.json',
   'settings.cat.general': '通用',
   'settings.cat.appearance': '外观',
@@ -286,13 +287,18 @@ const zh = {
   'proto.failed': 'Agent 未处理对接更新，请重新发送接入提示词',
   'proto.resend': '更新对接',
   'proto.resendHint': '把当前的对接说明发给 Agent，让它检查并切换',
-  'prompt.tabPrompt': '提示词接入（curl）',
-  'prompt.tabBridge': 'Bridge 连接器（MCP）',
-  'bridge.desc': 'Bridge 是一个由 Hub 提供的小脚本（需要 Node.js 18+），以 stdio MCP 服务器的方式运行，把请求转发给 Hub。所有工具都由 Hub 提供，所以 AgentsTeam 更新后无需重新接入。适合只支持 stdio MCP 的客户端。',
+  'prompt.tabPrompt': '提示词接入',
+  'prompt.tabBridge':
+    '手动配置 MCP',
+  'bridge.desc':
+    '也可以自己把 agentsteam MCP 服务器加到 Agent 客户端里（需要 Node.js 18+）。它每次启动都从 Hub 加载最新的 bridge，经 WebSocket 连接 Hub，所以 AgentsTeam 更新后无需重新配置。',
   'bridge.copy': '复制',
-  'bridge.step1': '1. 下载 bridge 脚本',
-  'bridge.step2': '2. 在 Agent 的 MCP 配置中添加（把路径换成脚本的绝对路径）',
-  'bridge.note': '添加后让 Agent 循环调用 wait_for_item 工具取消息并处理即可；Hub 重启时 bridge 会自动重连。',
+  'bridge.step1':
+    '命令行添加',
+  'bridge.step2':
+    '其他客户端：在 MCP 配置文件中添加',
+  'bridge.note':
+    '添加后重启 Agent，再发送接入提示词（或让它循环调用 wait_for_item）。Hub 重启时会自动重连。',
   'check.notPicked': 'Agent 未接收验证消息（未接入或已断开）',
   'check.retryIn': '{s} 后自动重试',
   'check.retryOnConnect': '重新连上后自动重试',
@@ -432,7 +438,7 @@ const en: Dict = {
 
   'prompt.title': 'Join prompt for {name}',
   'prompt.desc':
-    'Paste this whole prompt into an agent client that can run commands, such as Claude Code, Codex CLI, Gemini CLI or Cursor. It connects to the hub on this computer, picks up tasks in a loop and reports results. It contains a private token: do not share it.',
+    'Paste this whole prompt into an MCP-capable agent client such as Claude Code, Codex CLI, Gemini CLI or Cursor. The agent adds the agentsteam MCP server (Node.js 18+), which keeps a WebSocket connection to the hub on this computer, then picks up tasks in a loop and reports results. The agent may need one restart after adding it. It contains a private token: do not share it.',
   'prompt.copy': 'Copy prompt',
   'prompt.copied': 'Copied',
 
@@ -537,6 +543,7 @@ const en: Dict = {
   'err.mcpUrl': 'Enter a valid URL',
   'err.skillName': 'Invalid skill name',
   'err.skillExists': 'A skill named {name} already exists',
+  'err.noForward': 'This is a hub message for you (link check or integration update). Handle and answer it yourself; do not forward it to other agents',
   'err.noThemeJson': 'No valid theme.json found in this folder',
   'settings.cat.general': 'General',
   'settings.cat.appearance': 'Appearance',
@@ -573,13 +580,18 @@ const en: Dict = {
   'proto.failed': 'The agent did not handle the update. Send it the join prompt again',
   'proto.resend': 'Update integration',
   'proto.resendHint': 'Send the current instructions so the agent checks and switches',
-  'prompt.tabPrompt': 'Join prompt (curl)',
-  'prompt.tabBridge': 'Bridge connector (MCP)',
-  'bridge.desc': 'The bridge is a small script served by the hub (Node.js 18+). It runs as a stdio MCP server and relays to the hub. All tools come from the hub, so nothing needs re-joining after AgentsTeam updates. Use it for clients that only support stdio MCP.',
+  'prompt.tabPrompt': 'Join prompt',
+  'prompt.tabBridge':
+    'Manual MCP setup',
+  'bridge.desc':
+    'You can also add the agentsteam MCP server to the agent client yourself (Node.js 18+). It loads the latest bridge from the hub on every start and connects over WebSocket, so nothing needs changing after AgentsTeam updates.',
   'bridge.copy': 'Copy',
-  'bridge.step1': '1. Download the bridge script',
-  'bridge.step2': "2. Add it to the agent's MCP config (use the script's absolute path)",
-  'bridge.note': 'Then have the agent call the wait_for_item tool in a loop and handle each item. The bridge reconnects by itself when the hub restarts.',
+  'bridge.step1':
+    'Add from the command line',
+  'bridge.step2':
+    'Other clients: add to the MCP config file',
+  'bridge.note':
+    'Restart the agent after adding it, then send the join prompt (or have it call wait_for_item in a loop). It reconnects by itself when the hub restarts.',
   'check.notPicked': 'The agent did not pick up the check (not connected)',
   'check.retryIn': 'retrying in {s}',
   'check.retryOnConnect': 'retries when it reconnects',
@@ -715,7 +727,7 @@ const ja: Dict = {
 
   'prompt.title': '{name} の参加用プロンプト',
   'prompt.desc':
-    'このプロンプトを丸ごと、Claude Code、Codex CLI、Gemini CLI、Cursor などコマンドを実行できるエージェントクライアントに貼り付けて送信してください。このコンピューターの Hub に接続し、タスクを繰り返し受け取って結果を報告します。専用トークンを含むため、共有しないでください。',
+    'このプロンプトを丸ごと、Claude Code、Codex CLI、Gemini CLI、Cursor など MCP 対応のエージェントクライアントに貼り付けて送信してください。エージェントが agentsteam MCP サーバー（Node.js 18 以上）を追加し、このコンピューターの Hub と WebSocket で常時接続して、タスクを繰り返し受け取り結果を報告します。追加後に一度再起動が必要な場合があります。専用トークンを含むため、共有しないでください。',
   'prompt.copy': 'プロンプトをコピー',
   'prompt.copied': 'コピーしました',
 
@@ -820,6 +832,7 @@ const ja: Dict = {
   'err.mcpUrl': '有効な URL を入力してください',
   'err.skillName': 'スキル名が無効です',
   'err.skillExists': '同じ名前のスキルが既にあります：{name}',
+  'err.noForward': 'これは Hub からあなた宛てのメッセージ（通信確認または接続の更新）です。他のエージェントに転送せず、自分で処理して応答してください',
   'err.noThemeJson': 'このフォルダに有効な theme.json が見つかりません',
   'settings.cat.general': '一般',
   'settings.cat.appearance': '外観',
@@ -856,13 +869,18 @@ const ja: Dict = {
   'proto.failed': 'エージェントが接続の更新を処理しませんでした。接続用プロンプトを再送してください',
   'proto.resend': '接続を更新',
   'proto.resendHint': '現在の接続手順を送り、エージェントに確認と切り替えをさせます',
-  'prompt.tabPrompt': 'プロンプト接続（curl）',
-  'prompt.tabBridge': 'ブリッジ接続（MCP）',
-  'bridge.desc': 'ブリッジは Hub が配布する小さなスクリプト（Node.js 18 以上）で、stdio MCP サーバーとして動作し Hub に中継します。ツールはすべて Hub が提供するため、AgentsTeam の更新後も再接続は不要です。stdio MCP にのみ対応したクライアント向けです。',
+  'prompt.tabPrompt': 'プロンプト接続',
+  'prompt.tabBridge':
+    'MCP を手動で設定',
+  'bridge.desc':
+    'agentsteam MCP サーバーを自分でエージェントクライアントに追加することもできます（Node.js 18 以上）。起動のたびに Hub から最新のブリッジを読み込み WebSocket で接続するため、AgentsTeam の更新後も設定の変更は不要です。',
   'bridge.copy': 'コピー',
-  'bridge.step1': '1. ブリッジスクリプトをダウンロード',
-  'bridge.step2': '2. エージェントの MCP 設定に追加（パスはスクリプトの絶対パスに置き換え）',
-  'bridge.note': '追加後は、エージェントに wait_for_item ツールをループで呼び出して処理させてください。Hub の再起動時もブリッジが自動で再接続します。',
+  'bridge.step1':
+    'コマンドラインで追加',
+  'bridge.step2':
+    'その他のクライアント：MCP 設定ファイルに追加',
+  'bridge.note':
+    '追加後にエージェントを再起動し、参加用プロンプトを送ってください（または wait_for_item を繰り返し呼ばせます）。Hub の再起動時は自動で再接続します。',
   'check.notPicked': 'エージェントが確認メッセージを受け取りませんでした（未接続）',
   'check.retryIn': '{s} 後に再試行',
   'check.retryOnConnect': '再接続時に再試行',

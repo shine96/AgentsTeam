@@ -42,7 +42,7 @@
 
 ## 功能特性
 
-- **一条提示词接管**：只需一条提示词，就能接入 Claude Code、Codex CLI、Gemini CLI、Cursor 或任何能执行 `curl` 的 Agent。
+- **一条提示词接管**：只需一条提示词，就能接入 Claude Code、Codex CLI、Gemini CLI、Cursor 或任何支持 MCP 的 Agent，经 `agentsteam` MCP 服务器通过 WebSocket 连接。
 - **CLI 托管**：内置 Claude Code、Codex CLI、Gemini CLI 预设，也支持自定义命令，可单独设置工作目录和超时时间。
 - **主 / 子 Agent 布局**：主 Agent 置顶，子 Agent 在下，实时显示在线、空闲和工作中状态。
 - **自动分派闭环**：主 Agent 并行分派子任务，结果自动回传给主 Agent，汇总后再回复你。

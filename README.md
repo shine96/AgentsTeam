@@ -42,7 +42,7 @@ A cross-platform desktop client (Windows · macOS · Linux) that turns Claude Co
 
 ## Features
 
-- **One-prompt takeover**: connect Claude Code, Codex CLI, Gemini CLI, Cursor or any agent that can run `curl`, with a single prompt.
+- **One-prompt takeover**: connect Claude Code, Codex CLI, Gemini CLI, Cursor or any MCP-capable agent with a single prompt. Agents connect through the `agentsteam` MCP server over a WebSocket.
 - **CLI hosting**: built-in presets for Claude Code, Codex CLI and Gemini CLI, plus custom commands with their own working directory and timeout.
 - **Master / sub agent layout**: the master on top, sub agents below, with live online, idle and working states.
 - **Automatic delegation loop**: the master delegates subtasks in parallel, and results are reported back to it automatically before it answers you.

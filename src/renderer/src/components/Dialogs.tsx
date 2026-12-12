@@ -263,7 +263,7 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
   const t = useT()
   const [tab, setTab] = useState<'prompt' | 'bridge'>('prompt')
   const [prompt, setPrompt] = useState('')
-  const [bridge, setBridge] = useState<{ download: string; config: string } | null>(null)
+  const [bridge, setBridge] = useState<{ claude: string; codex: string; config: string } | null>(null)
   const [copied, setCopied] = useState('')
 
   useEffect(() => {
@@ -314,11 +314,20 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
         bridge && (
           <>
             <p className="mb-3 text-sm text-muted">{t('bridge.desc')}</p>
-            <div className="mb-1.5 text-[12.5px] text-muted">{t('bridge.step1')}</div>
-            <div className="mb-4 flex items-start gap-2">
-              <pre className={cx(pre, 'flex-1')}>{bridge.download}</pre>
-              <CopyBtn k="dl" text={bridge.download} />
-            </div>
+            {(
+              [
+                ['claude', 'Claude Code', bridge.claude],
+                ['codex', 'Codex CLI', bridge.codex]
+              ] as const
+            ).map(([k, label, cmd]) => (
+              <div key={k}>
+                <div className="mb-1.5 text-[12.5px] text-muted">{label}</div>
+                <div className="mb-4 flex items-start gap-2">
+                  <pre className={cx(pre, 'flex-1 break-all')}>{cmd}</pre>
+                  <CopyBtn k={k} text={cmd} />
+                </div>
+              </div>
+            ))}
             <div className="mb-1.5 text-[12.5px] text-muted">{t('bridge.step2')}</div>
             <div className="flex items-start gap-2">
               <pre className={cx(pre, 'max-h-[30vh] flex-1')}>{bridge.config}</pre>

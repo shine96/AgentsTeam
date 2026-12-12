@@ -2,7 +2,9 @@ import { createServer, type IncomingMessage, type Server as HttpServer, type Ser
 import { networkInterfaces } from 'node:os'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
+import { CallToolRequestSchema, ListToolsRequestSchema, type JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
+import { WebSocketServer, type WebSocket } from 'ws'
 import type { Agent, Item } from '@shared/types'
 import { t } from './i18n'
 import type { McpGateway } from './mcp-gateway'
@@ -44,6 +46,18 @@ export class Hub {
         const status = e instanceof TeamError ? e.status : 500
         send(res, status, `ERROR: ${e instanceof Error ? e.message : String(e)}`)
       })
+    })
+    // MCP over WebSocket (used by the bridge): GET /ws?t=<token>
+    const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_BODY })
+    server.on('upgrade', (req, socket, head) => {
+      const url = new URL(req.url ?? '/', 'http://localhost')
+      const agent = url.pathname === '/ws' ? this.team.agentByToken(url.searchParams.get('t') ?? '') : undefined
+      if (!agent) {
+        socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
+        socket.destroy()
+        return
+      }
+      wss.handleUpgrade(req, socket, head, (ws) => void this.mcpSocket(ws, agent))
     })
     // Long-polls must outlive Node's default request timeouts.
     server.requestTimeout = 0
@@ -148,7 +162,7 @@ export class Hub {
         const sec = Math.min(Math.max(Number(q('timeout')) || 50, 1), MAX_WAIT_SEC)
         const it = await this.longPoll(agent, sec, res)
         if (!it && res.destroyed) return
-        send(res, 200, it ? formatItem(team, it, agent, this.skills.enabled(), this.gateway.tools()) : 'NONE')
+        send(res, 200, it ? formatItem(team, it, agent, this.skills.enabled(), this.gateway.tools(), 'http') : 'NONE')
         return
       }
       case 'POST /api/reply': {
@@ -204,12 +218,9 @@ export class Hub {
     }
   }
 
-  /** Stateless MCP endpoint; tools are bound to the calling agent. */
-  private async mcp(req: IncomingMessage, res: ServerResponse, agent: Agent): Promise<void> {
-    const server = new Server(
-      { name: 'agentsteam', version: '0.1.0' },
-      { capabilities: { tools: {} } }
-    )
+  /** An MCP server bound to one agent; `wait` waits for its next item. */
+  private mcpServer(agent: Agent, wait: (sec: number) => Promise<Item | null>): Server {
+    const server = new Server({ name: 'agentsteam', version: '0.2.0' }, { capabilities: { tools: {} } })
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
       tools: [
         ...BUILTIN_TOOLS,
@@ -223,7 +234,8 @@ export class Hub {
     server.setRequestHandler(CallToolRequestSchema, async (r) => {
       const args = (r.params.arguments ?? {}) as Record<string, unknown>
       try {
-        const out = await this.builtin(agent, r.params.name, args, res)
+        this.team.touch(agent)
+        const out = await this.builtin(agent, r.params.name, args, wait)
         if (out !== null) return { content: [{ type: 'text', text: out }] }
         const { text, isError } = await this.gateway.call(r.params.name, args)
         return { content: [{ type: 'text', text }], isError }
@@ -231,7 +243,12 @@ export class Hub {
         return { content: [{ type: 'text', text: `ERROR: ${errText(e)}` }], isError: true }
       }
     })
+    return server
+  }
 
+  /** Stateless MCP over streamable HTTP: /mcp?t=<token>. */
+  private async mcp(req: IncomingMessage, res: ServerResponse, agent: Agent): Promise<void> {
+    const server = this.mcpServer(agent, (sec) => this.longPoll(agent, sec, res))
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
     res.on('close', () => {
       void transport.close()
@@ -242,20 +259,56 @@ export class Hub {
     await transport.handleRequest(req, res, parsed)
   }
 
+  /**
+   * MCP over a WebSocket (the bridge). The open socket is the agent's
+   * presence: online while connected, with a heartbeat to notice dead links.
+   * An item that arrives after the socket closed is put back in the queue.
+   */
+  private async mcpSocket(ws: WebSocket, agent: Agent): Promise<void> {
+    const team = this.team
+    const ac = new AbortController()
+    team.connOpened(agent)
+    team.noteClient(agent, 'bridge', 0)
+    const wait = async (sec: number): Promise<Item | null> => {
+      const it = await team.wait(agent.id, sec * 1000, ac.signal)
+      if (it && (ac.signal.aborted || ws.readyState !== ws.OPEN)) {
+        team.requeue(it.id)
+        return null
+      }
+      return it
+    }
+    const server = this.mcpServer(agent, wait)
+    let alive = true
+    ws.on('pong', () => (alive = true))
+    const beat = setInterval(() => {
+      if (!alive) return ws.terminate()
+      alive = false
+      ws.ping()
+    }, 25_000)
+    ws.on('close', () => {
+      clearInterval(beat)
+      ac.abort()
+      team.connClosed(agent)
+      team.touch(agent)
+      void server.close()
+    })
+    await server.connect(new WsTransport(ws))
+  }
+
   /** AgentsTeam's own tools; returns null for names it does not own. */
   private async builtin(
     agent: Agent,
     name: string,
     a: Record<string, unknown>,
-    res: ServerResponse
+    wait: (sec: number) => Promise<Item | null>
   ): Promise<string | null> {
     const team = this.team
     const s = (k: string): string => (typeof a[k] === 'string' ? (a[k] as string) : '')
     switch (name) {
       case 'wait_for_item': {
         const sec = Math.min(Math.max(Number(a.timeout_sec) || 50, 1), MAX_WAIT_SEC)
-        const it = await this.longPoll(agent, sec, res)
-        return it ? formatItem(team, it, agent, this.skills.enabled(), this.gateway.tools()) : 'NONE'
+        const it = await wait(sec)
+        return it ? formatItem(team, it, agent, this.skills.enabled(), this.gateway.tools(), 'mcp') : 'NONE'
       }
       case 'reply':
         team.reply(agent.id, s('item'), s('text'))
@@ -395,4 +448,33 @@ function lanAddress(): string {
     }
   }
   return '127.0.0.1'
+}
+
+/** MCP JSON-RPC messages over a WebSocket, one message per frame. */
+class WsTransport implements Transport {
+  onclose?: () => void
+  onerror?: (error: Error) => void
+  onmessage?: (message: JSONRPCMessage) => void
+
+  constructor(private ws: WebSocket) {}
+
+  async start(): Promise<void> {
+    this.ws.on('message', (data) => {
+      try {
+        this.onmessage?.(JSON.parse(String(data)) as JSONRPCMessage)
+      } catch (e) {
+        this.onerror?.(e instanceof Error ? e : new Error(String(e)))
+      }
+    })
+    this.ws.on('close', () => this.onclose?.())
+    this.ws.on('error', (e) => this.onerror?.(e))
+  }
+
+  async send(message: JSONRPCMessage): Promise<void> {
+    if (this.ws.readyState === this.ws.OPEN) this.ws.send(JSON.stringify(message))
+  }
+
+  async close(): Promise<void> {
+    this.ws.close()
+  }
 }

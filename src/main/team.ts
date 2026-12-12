@@ -15,6 +15,8 @@ import type { Store } from './store'
 
 /** A prompt agent counts as online if it polled the hub within this window. */
 const ONLINE_WINDOW_MS = 90_000
+/** Text of hub messages, so a master cannot forward them as tasks. */
+const HUB_MESSAGE = /Connectivity check from the AgentsTeam hub|AgentsTeam was updated and the way agents connect|\bPONG [0-9A-F]{6}\b/i
 /** Upgrade instructions count as unanswered after this. */
 const UPGRADE_TIMEOUT_MS = 600_000
 /** A delivered connectivity check fails if no reply arrives in time. */
@@ -226,9 +228,9 @@ export class Team extends EventEmitter {
    * integration is sent the current instructions once per protocol version
    * (e.g. right after the app was updated and it reconnects).
    */
-  noteClient(a: Agent, via: 'http' | 'mcp' | 'bridge', protocol: number): void {
+  noteClient(a: Agent, via: NonNullable<Agent['via']>, protocol: number): void {
     // MCP and bridge clients get their tools from the hub: always current.
-    const v = via === 'http' ? protocol : PROTOCOL_VERSION
+    const v = via === 'mcp' || via === 'bridge' ? PROTOCOL_VERSION : protocol
     if (a.protocol !== v || a.via !== via) {
       a.protocol = v
       a.via = via
@@ -379,7 +381,12 @@ export class Team extends EventEmitter {
     if (!target) throw new TeamError(t('err.agentNotFoundNamed', { name: to }), 404)
     if (target.id === from) throw new TeamError(t('err.assignSelf'))
     if (!content.trim()) throw new TeamError(t('err.taskEmpty'))
-    if (parentId && !this.item(parentId)) parentId = undefined
+    // Hub messages (link checks, integration updates) are for the agent that
+    // got them; a master must not pass them on to its teammates.
+    const parent = parentId ? this.item(parentId) : undefined
+    if (parent && (parent.type === 'ping' || parent.type === 'upgrade')) throw new TeamError(t('err.noForward'))
+    if (HUB_MESSAGE.test(content)) throw new TeamError(t('err.noForward'))
+    if (parentId && !parent) parentId = undefined
     return this.create('task', from, target.id, content, parentId)
   }
 

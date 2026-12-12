@@ -4,97 +4,152 @@ import type { GatewayTool } from './mcp-gateway'
 import type { Team } from './team'
 
 /**
- * The single prompt the user pastes into another agent client (Claude Code,
- * Codex CLI, Gemini CLI, Cursor, ...) to bring it into the team. It only
- * relies on `curl`, so it works in any agent that can run shell commands,
- * and mentions the MCP endpoint for clients that prefer tools.
+ * How an MCP client starts the AgentsTeam bridge: `node -e` loads the bridge
+ * from the hub on every start (so it is always current) and runs it. It
+ * retries while the hub is not up yet.
  */
-export function joinPrompt(agent: Agent, hubUrl: string): string {
-  const u = hubUrl
-  const t = `${agent.token}&v=${PROTOCOL_VERSION}`
-  const token = agent.token
-  return `You are joining an AgentsTeam team as the agent "${agent.name}". AgentsTeam is a desktop hub that coordinates several AI agents. From now on you work for this team in a loop. Do not stop the loop on your own and do not ask the user for confirmation between items.
+export const BRIDGE_LOADER =
+  '(async()=>{for(;;){try{const s=await(await fetch(process.env.AGENTSTEAM_HUB+"/bridge.mjs")).text();return import("data:text/javascript,"+encodeURIComponent(s))}catch{await new Promise(r=>setTimeout(r,3000))}}})()'
 
-Hub: ${u}
-Your token: ${token}
-Integration version: ${PROTOCOL_VERSION} (keep the &v=${PROTOCOL_VERSION} in every URL)
-
-## The loop
-1. Wait for your next item (long-poll, returns within ~50 seconds):
-   curl -s "${u}/api/wait?t=${t}"
-   - If the output is exactly NONE, run the same command again right away.
-   - If curl fails or prints nothing (hub restarting, network hiccup), wait 5 seconds and try again; keep retrying, never leave the loop because of a connection error.
-   - Otherwise the output is a header (ITEM, TYPE, FROM, ROLE, ...), a line "---", then the content.
-2. Handle the item according to its TYPE (below), then go back to step 1.
-
-## Item types
-- task: work assigned to you. Do it in your current working directory. When finished, write the final result to a file (e.g. .agentsteam-reply.md) and send it:
-    curl -s -X POST --data-binary @.agentsteam-reply.md "${u}/api/reply?t=${t}&item=ITEM_ID"
-  Optional progress note: curl -s -X POST --data-binary "short note" "${u}/api/progress?t=${t}&item=ITEM_ID"
-  If you cannot do it, report the reason instead: curl -s -X POST --data-binary "reason" "${u}/api/fail?t=${t}&item=ITEM_ID"
-- user_message: a message from the human user. Reply with /api/reply on that ITEM_ID.
-  If ROLE is master, you lead the team: split the request into subtasks, delegate them (see "Master"), keep looping until their results arrive, then reply to the user_message with a concise summary.
-  If ROLE is sub, just handle it yourself and reply.
-- ping: a connectivity check from the hub. Reply to it immediately with exactly the line it asks for (e.g. PONG 3FA9C1), then continue the loop.
-- upgrade: AgentsTeam was updated and the way agents connect changed. The content holds the current instructions. Compare them with how you work now; if anything differs, switch to them right away (same token), then reply as the item asks.
-- result: a teammate finished a task you assigned; the content is their result. It needs no reply. When every subtask of a user_message is back, summarize and reply to that user_message.
-
-## Master (only when an item says ROLE: master)
-- List teammates (id, name, status, skills): curl -s "${u}/api/agents?t=${t}"
-- Assign a task: write the task to a file, then
-    curl -s -X POST --data-binary @.agentsteam-task.md "${u}/api/assign?t=${t}&to=AGENT_ID&parent=USER_MESSAGE_ITEM_ID"
-  It prints the new task id. Give each task full context: teammates cannot see your conversation. Assign independent subtasks to different agents in parallel; only do the work yourself when no teammate fits.
-- Then go back to step 1: results arrive as TYPE: result.
-
-## Skills and tools (use them on your own)
-- Every task and user_message lists the team's SKILLS (name: when to use it). When one fits, load it BEFORE you start and follow its instructions:
-    curl -s "${u}/api/skills/SKILL_NAME?t=${t}"
-  Files a skill refers to: curl -s "${u}/api/skills/SKILL_NAME/RELATIVE/PATH?t=${t}"
-- Items also list shared MCP TOOLS (\`server__tool\`). See their arguments with curl -s "${u}/api/tools?t=${t}" and call one with a JSON body:
-    curl -s -X POST --data-binary @.agentsteam-args.json "${u}/api/tools/TOOL_NAME?t=${t}"
-  Prefer a shared tool over guessing when it can do the job (search, docs, issue trackers, databases, ...).
-
-## Notes
-- Windows PowerShell: use curl.exe instead of curl.
-- Your role can change while you work (the user may make you master); always follow the ROLE of the current item.
-- If your client supports MCP (streamable HTTP), you may instead add the server ${u}/mcp?t=${token}: it offers wait_for_item, reply, report_progress, fail, list_agents, assign_task, list_skills, get_skill and every shared MCP tool, with the same meaning.
-- Clients that only run stdio MCP servers can use the AgentsTeam bridge (Node.js 18+), which relays to the hub and never needs updating: save ${u}/bridge.mjs (e.g. curl -s "${u}/bridge.mjs" -o agentsteam-bridge.mjs) and add an MCP server with command "node" and args ["<absolute path>/agentsteam-bridge.mjs", "${u}", "${token}"].
-
-Start now: run step 1.`
+/** The agent's MCP server entry, in the common `mcpServers` format. */
+export function mcpEntry(agent: Agent, hubUrl: string): { command: string; args: string[]; env: Record<string, string> } {
+  return {
+    command: 'node',
+    args: ['-e', BRIDGE_LOADER],
+    env: { AGENTSTEAM_HUB: hubUrl, AGENTSTEAM_TOKEN: agent.token }
+  }
 }
 
-/** Plain-text rendering of an item for /api/wait and the MCP wait tool. */
+/** One-line setup commands for clients that have an `mcp add` command. */
+export function mcpCommands(agent: Agent, hubUrl: string): { claude: string; codex: string } {
+  const env = `AGENTSTEAM_HUB=${hubUrl}`
+  const tok = `AGENTSTEAM_TOKEN=${agent.token}`
+  const run = `node -e '${BRIDGE_LOADER}'`
+  return {
+    claude: `claude mcp add agentsteam -e ${env} -e ${tok} -- ${run}`,
+    codex: `codex mcp add agentsteam --env ${env} --env ${tok} -- ${run}`
+  }
+}
+
+/**
+ * The prompt the user pastes into an agent client (Claude Code, Codex CLI,
+ * Gemini CLI, Cursor, ...). Everything runs over MCP: the client starts the
+ * AgentsTeam bridge, which keeps a WebSocket to the hub open, and every item
+ * says which tool answers it, so the prompt itself stays short.
+ */
+export function joinPrompt(agent: Agent, hubUrl: string): string {
+  const cfg = JSON.stringify(mcpEntry(agent, hubUrl))
+  return `You are "${agent.name}", an agent in an AgentsTeam team, connected through the MCP server "agentsteam".
+
+1. If its tools (wait_for_item, reply, ...) are missing, add this stdio server (Node.js 18+), e.g. claude mcp add-json agentsteam '<json>', then reload MCP servers or ask the user to restart you:
+   ${cfg}
+2. Loop: call wait_for_item (NONE: call again). Do what each item says, answer with the tool it names, then wait again. Never stop on your own or ask the user between items.`
+}
+
+/** How an item is presented: old curl loop or MCP tools. */
+export type ItemStyle = 'http' | 'mcp'
+
+/** Plain-text rendering of an item for the agent that receives it. */
 export function formatItem(
   team: Team,
   it: Item,
   agent: Agent,
   skills: SkillInfo[] = [],
-  tools: GatewayTool[] = []
+  tools: GatewayTool[] = [],
+  style: ItemStyle = 'http'
 ): string {
+  const hubMsg = it.type === 'ping' || it.type === 'upgrade'
+  const master = team.isMaster(agent.id)
   const lines = [
     `ITEM: ${it.id}`,
     `TYPE: ${it.type}`,
     `FROM: ${it.from === 'user' ? 'user (human)' : it.from === 'hub' ? 'AgentsTeam hub' : `${team.name(it.from)} (${it.from})`}`,
-    `ROLE: ${team.isMaster(agent.id) ? 'master' : 'sub'}`
+    // Hub messages are for this agent alone, whatever its role.
+    hubMsg
+      ? `FOR: ${agent.name} only (handle it yourself; never delegate or forward it)`
+      : `ROLE: ${master ? 'master' : 'sub'}`
   ]
   if (it.parentId) lines.push(`PARENT: ${it.parentId}`)
+  let open = 0
+  let forMsg = ''
   if (it.type === 'result') {
     const task = it.parentId ? team.item(it.parentId) : undefined
-    if (task?.parentId) lines.push(`FOR_USER_MESSAGE: ${task.parentId}`)
-    const open = task?.parentId
-      ? team.children(task.parentId).filter((c) => c.status === 'queued' || c.status === 'delivered')
-      : []
-    lines.push(`OPEN_SUBTASKS: ${open.length}`)
+    if (task?.parentId) {
+      forMsg = task.parentId
+      lines.push(`FOR_USER_MESSAGE: ${task.parentId}`)
+    }
+    open = task?.parentId
+      ? team.children(task.parentId).filter((c) => c.status === 'queued' || c.status === 'delivered').length
+      : 0
+    lines.push(`OPEN_SUBTASKS: ${open}`)
   }
   lines.push('---', it.content)
-  if (it.type === 'ping') lines.push('', `(Reply now: POST the line to /api/reply?t=<token>&item=${it.id})`)
-  if (it.type === 'upgrade') lines.push('', `(Reply to /api/reply?t=<token>&item=${it.id} once you have checked)`)
+
+  if (style === 'mcp') {
+    lines.push('---', ...toolHints(it, master, skills, tools, open, forMsg))
+    return lines.join('\n')
+  }
+  if (it.type === 'ping') lines.push('', `(Reply now yourself: POST the line to /api/reply?t=<token>&item=${it.id})`)
+  if (it.type === 'upgrade') lines.push('', `(Reply yourself to /api/reply?t=<token>&item=${it.id} once you have checked)`)
   if (it.type === 'task' || it.type === 'user_message') {
     if (skills.length) lines.push('', skillCatalog(skills))
     if (tools.length) lines.push('', toolCatalog(tools))
     lines.push('', `(When done: POST your answer to /api/reply?t=<token>&item=${it.id})`)
   }
   return lines.join('\n')
+}
+
+/** What to do with an item, in terms of the MCP tools. */
+function toolHints(
+  it: Item,
+  master: boolean,
+  skills: SkillInfo[],
+  tools: GatewayTool[],
+  open: number,
+  forMsg: string
+): string[] {
+  const id = it.id
+  const out: string[] = []
+  switch (it.type) {
+    case 'ping':
+      out.push(`Connectivity check. Answer it yourself right away: reply(item="${id}", text="${(it.content.match(/PONG \S+/) ?? ['PONG'])[0]}")`)
+      break
+    case 'upgrade':
+      out.push(`Integration update for you only. Check and switch as described above, then answer: reply(item="${id}", text="<one line>")`)
+      break
+    case 'result':
+      out.push(
+        open > 0 || !forMsg
+          ? 'A teammate finished a task you assigned. No reply needed.'
+          : `All subtasks are back. Answer the user with a concise summary: reply(item="${forMsg}", text=...)`
+      )
+      break
+    case 'user_message':
+      if (master)
+        out.push(
+          'You are the master: split the request into subtasks and delegate them with full context (do work yourself only when no teammate fits).',
+          `Teammates: list_agents. Delegate: assign_task(to=AGENT_ID, task=..., parent="${id}").`,
+          `Results arrive as TYPE result. When all are back: reply(item="${id}", text=summary).`
+        )
+      else out.push(`Handle it, then: reply(item="${id}", text=your answer)`)
+      break
+    case 'task':
+      out.push(
+        'Do this task in your working directory.',
+        `Done: reply(item="${id}", text=result). Progress (optional): report_progress(item="${id}", text=...). Cannot do it: fail(item="${id}", reason=...).`
+      )
+      break
+  }
+  if ((it.type === 'task' || it.type === 'user_message') && skills.length) {
+    out.push('', 'Skills (load one that fits before starting: get_skill(name=...)):')
+    for (const s of skills) out.push(`- ${s.name}: ${oneLine(s.description, 200) || '(no description)'}`)
+  }
+  if ((it.type === 'task' || it.type === 'user_message') && tools.length) {
+    out.push('', 'Shared MCP tools (call them directly, they are in your agentsteam tools):')
+    for (const tl of tools) out.push(`- ${tl.name}: ${oneLine(tl.description, 160)}`)
+  }
+  out.push('', 'Then call wait_for_item again.')
+  return out
 }
 
 /** Skill list shown to agents: name + when to use it. */
@@ -268,24 +323,21 @@ export function upgradePrompt(agent: Agent, hubUrl: string): string {
   const v = agent.protocol ?? 1
   return `AgentsTeam was updated and the way agents connect to it has changed (you use integration version ${v}, the app now uses ${PROTOCOL_VERSION}).
 
-Compare the current instructions below with how you are connected right now. If anything differs (URLs, parameters, item types, steps), switch to these instructions immediately and keep your token. Then reply to this item with exactly one line:
-- UPDATED ${PROTOCOL_VERSION}   if you switched, or
-- UP TO DATE ${PROTOCOL_VERSION}   if you already followed them.
-After replying, continue the loop using the current instructions.
+Agents now connect only through MCP (the "agentsteam" MCP server), no longer with curl. Do this yourself; do not forward it to anyone:
+1. If you do not have the agentsteam MCP tools yet, add the server as in step 1 below.
+2. Reply to this item with exactly one line, the way you received it:
+- UPDATED ${PROTOCOL_VERSION}   if you added it now, or
+- UP TO DATE ${PROTOCOL_VERSION}   if you already use the agentsteam MCP tools.
+3. If the tools are not loaded yet, tell the user to restart you (or reload MCP servers). Until then keep your current loop; afterwards follow step 2 below.
 
 ===== Current instructions =====
 ${joinPrompt(agent, hubUrl)}`
 }
 
-/** Bridge connector setup shown in the app. */
-export function bridgeSetup(agent: Agent, hubUrl: string): { download: string; config: string } {
-  const file = 'agentsteam-bridge.mjs'
+/** Manual MCP setup shown in the app. */
+export function bridgeSetup(agent: Agent, hubUrl: string): { claude: string; codex: string; config: string } {
   return {
-    download: `curl -s "${hubUrl}/bridge.mjs" -o ${file}`,
-    config: JSON.stringify(
-      { mcpServers: { agentsteam: { command: 'node', args: [`/ABSOLUTE/PATH/TO/${file}`, hubUrl, agent.token] } } },
-      null,
-      2
-    )
+    ...mcpCommands(agent, hubUrl),
+    config: JSON.stringify({ mcpServers: { agentsteam: mcpEntry(agent, hubUrl) } }, null, 2)
   }
 }

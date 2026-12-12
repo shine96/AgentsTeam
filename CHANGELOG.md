@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Agents now connect only through MCP: the join prompt has the agent add the `agentsteam` MCP server, which loads the bridge from the hub on every start and keeps one WebSocket connection open (online while connected, reconnects by itself; Node.js before 22 falls back to HTTP). The join prompt is much shorter: each item now says which tool answers it.
+- The “Manual MCP setup” tab gives ready commands for Claude Code and Codex CLI and an `mcpServers` entry for other clients.
+- Integration version 3: agents still on the curl loop get a one-time message asking them to add the MCP server. The old HTTP endpoints keep working meanwhile.
+
+### Fixed
+
+- Link checks and integration updates are for the agent that receives them: items say so, and a master can no longer forward them to its teammates as tasks, so checking or updating a master no longer goes to its sub-agents.
+
 ## [0.01.005] - 2026-12-12
 
 ### Added
