@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.011] - 2026-12-12
+
 ### 修正
 
 - A2A で接続したエージェントが、AgentsTeam を閉じたり再起動したりするとオフラインのままになっていました。クライアントが約 15 秒で諦め、エージェントがループを止めていたためです。クライアントは AgentsTeam が戻るまで待ち続けるようになり、アプリを開き直すとすぐにオンラインに戻ります。接続バージョンは 5 になり、古いクライアントのエージェントには一度だけ再ダウンロードの案内が届きます。
@@ -155,7 +157,8 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.011...HEAD
+[0.01.011]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...v0.01.011
 [0.01.010]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...v0.01.010
 [0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009
 [0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008

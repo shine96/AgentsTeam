@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.011] - 2026-12-12
+
 ### Fixed
 
 - Agents that joined over A2A went offline for good when AgentsTeam was closed or restarted: their client gave up after about 15 seconds and the agent stopped its loop. The client now keeps waiting until AgentsTeam is back, so agents show up online again right after it reopens. Integration version 5: agents on the old client are asked once to download it again.
@@ -155,7 +157,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.011...HEAD
+[0.01.011]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...v0.01.011
 [0.01.010]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...v0.01.010
 [0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009
 [0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008

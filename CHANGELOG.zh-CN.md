@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.011] - 2026-12-12
+
 ### 修复
 
 - 通过 A2A 接入的 Agent 在 AgentsTeam 关闭或重启后会一直离线：客户端约 15 秒连不上就报错，Agent 随之停止循环。现在客户端会一直等到 AgentsTeam 重新打开，Agent 会在应用打开后马上恢复在线。接入版本升为 5：仍在用旧客户端的 Agent 会收到一次重新下载的提示。
@@ -155,7 +157,8 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.011...HEAD
+[0.01.011]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...v0.01.011
 [0.01.010]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...v0.01.010
 [0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009
 [0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008
