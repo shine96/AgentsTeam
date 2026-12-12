@@ -3,7 +3,8 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Agent, Item } from '@shared/types'
-import { cliMasterPlanPrompt, cliMasterReviewPrompt, cliTaskPrompt, parsePlan, type Resources } from './prompts'
+import { fetchCard, sendAndWait } from './a2a'
+import { a2aTaskPrompt, cliMasterPlanPrompt, cliMasterReviewPrompt, cliTaskPrompt, parsePlan, type Resources } from './prompts'
 import { t } from './i18n'
 import type { Team } from './team'
 
@@ -15,13 +16,18 @@ const MAX_ROUNDS = 3
  * (`claude -p`, `codex exec -`, `gemini`, ...) once per item, feeds the prompt
  * on stdin and uses stdout as the reply.
  *
- * A CLI agent set as master cannot call the hub itself, so it is asked for a
+ * Agents of kind `a2a` are driven the same way, except that each prompt is
+ * sent to the remote agent as an A2A message and its task's answer is used.
+ *
+ * A CLI or A2A agent set as master cannot call the hub itself, so it is asked for a
  * JSON plan instead; the runner dispatches the tasks, waits for their results
  * and asks the master to review them, for up to MAX_ROUNDS rounds.
  */
 export class CliRunner {
   private busy = new Set<string>()
   private procs = new Map<string, ChildProcess>()
+  /** Running A2A calls by item id, to cancel them. */
+  private calls = new Map<string, AbortController>()
   /** user_message id → current round of a managed master. */
   private rounds = new Map<string, number>()
 
@@ -30,24 +36,27 @@ export class CliRunner {
     private resources: () => Resources
   ) {
     team.on('enqueue', (agentId: string) => this.pump(agentId))
-    team.on('cancel', (itemId: string) => this.procs.get(itemId)?.kill())
+    team.on('cancel', (itemId: string) => {
+      this.procs.get(itemId)?.kill()
+      this.calls.get(itemId)?.abort()
+    })
   }
 
   /** Process anything left in CLI inboxes (e.g. after a restart). */
   start(): void {
-    for (const a of this.team.agents) if (a.kind === 'cli') this.pump(a.id)
+    for (const a of this.team.agents) if (hosted(a)) this.pump(a.id)
     // Managed masters that were waiting on subtasks when the app quit.
     for (const it of this.team.items) {
       if (it.type === 'user_message' && it.status === 'delivered') {
         const a = this.team.agent(it.to)
-        if (a?.kind === 'cli' && this.team.children(it.id).length) void this.review(a, it)
+        if (a && hosted(a) && this.team.children(it.id).length) void this.review(a, it)
       }
     }
   }
 
   private pump(agentId: string): void {
     const agent = this.team.agent(agentId)
-    if (!agent || agent.kind !== 'cli' || this.busy.has(agentId)) return
+    if (!agent || !hosted(agent) || this.busy.has(agentId)) return
     const it = this.team.take(agentId)
     if (!it) return
     this.busy.add(agentId)
@@ -75,6 +84,16 @@ export class CliRunner {
       if (it.status === 'delivered') this.team.reply(agent.id, it.id, 'UP TO DATE')
       return
     }
+    if (it.type === 'ping' && agent.kind === 'a2a') {
+      // Reading the Agent Card proves the agent is reachable without
+      // spending a task (and model calls) on it.
+      const cfg = agent.a2a
+      if (!cfg) throw new Error('missing A2A config')
+      const card = await fetchCard(cfg.url, cfg.auth)
+      this.team.noteA2a(agent.id, { card })
+      if (it.status === 'delivered') this.team.reply(agent.id, it.id, (it.content.match(/PONG \S+/) ?? ['PONG'])[0])
+      return
+    }
     if (it.type === 'ping') {
       // Connectivity check: the CLI only has to echo the code.
       const out = await this.run(agent, it, it.content)
@@ -87,7 +106,9 @@ export class CliRunner {
       this.applyPlan(agent, it, out)
       return
     }
-    const out = await this.run(agent, it, cliTaskPrompt(this.team, agent, it, this.resources()))
+    const prompt =
+      agent.kind === 'a2a' ? a2aTaskPrompt(this.team, agent, it) : cliTaskPrompt(this.team, agent, it, this.resources())
+    const out = await this.run(agent, it, prompt)
     if (it.status === 'delivered') this.team.reply(agent.id, it.id, out || '(no output)')
   }
 
@@ -132,8 +153,38 @@ export class CliRunner {
     this.team.reply(agent.id, msg.id, reply)
   }
 
-  /** Run the agent's CLI once with `prompt`; resolve with stdout. */
+  /** Send `prompt` to an A2A agent and wait for its answer. */
+  private async runA2a(agent: Agent, it: Item, prompt: string): Promise<string> {
+    const cfg = agent.a2a
+    if (!cfg) throw new Error('missing A2A config')
+    const card = cfg.card ?? (await fetchCard(cfg.url, cfg.auth))
+    if (!cfg.card) this.team.noteA2a(agent.id, { card })
+    const ac = new AbortController()
+    this.calls.set(it.id, ac)
+    try {
+      const out = await sendAndWait(card, cfg.auth, prompt, {
+        contextId: cfg.contextId,
+        signal: ac.signal,
+        onProgress: (text) => {
+          if (it.status === 'delivered') this.team.progress(agent.id, it.id, text)
+        }
+      })
+      if (out.contextId && out.contextId !== cfg.contextId) this.team.noteA2a(agent.id, { contextId: out.contextId })
+      if (out.state === 'completed') return out.text
+      if (out.state === 'input-required' || out.state === 'auth-required')
+        return `${t('a2a.needsInput')}\n\n${out.text}`.trim()
+      throw new Error(`A2A ${out.state}${out.text ? `: ${out.text}` : ''}`)
+    } catch (e) {
+      if (it.status === 'cancelled') return ''
+      throw e
+    } finally {
+      this.calls.delete(it.id)
+    }
+  }
+
+  /** Run the agent once with `prompt`; resolve with its answer. */
   private run(agent: Agent, it: Item, prompt: string): Promise<string> {
+    if (agent.kind === 'a2a') return this.runA2a(agent, it, prompt)
     const cfg = agent.cli
     if (!cfg) return Promise.reject(new Error('missing CLI config'))
     const usesArg = cfg.args.some((a) => a.includes('{prompt}'))
@@ -204,4 +255,9 @@ export class CliRunner {
 function winQuote(a: string): string {
   if (a && !/[\s"&|<>^%]/.test(a)) return a
   return `"${a.replace(/"/g, '""')}"`
+}
+
+/** Agents AgentsTeam drives itself (as opposed to prompt agents that poll). */
+function hosted(a: Agent): boolean {
+  return a.kind === 'cli' || a.kind === 'a2a'
 }

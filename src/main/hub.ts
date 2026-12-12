@@ -8,6 +8,9 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import type { Agent, Item } from '@shared/types'
 import { t } from './i18n'
 import type { McpGateway } from './mcp-gateway'
+import { partsText } from './a2a'
+import { A2aServer, agentMessage } from './a2a-server'
+import { a2aClientSource } from './a2a-client'
 import { BRIDGE_SOURCE } from './bridge'
 import { formatItem, rosterText, skillCatalog, toolCatalog } from './prompts'
 import type { SkillLibrary } from './skills'
@@ -25,13 +28,17 @@ const MAX_WAIT_SEC = 55
  */
 export class Hub {
   private server: HttpServer | null = null
+  private a2a: A2aServer
   error: string | null = null
 
   constructor(
     private team: Team,
     private skills: SkillLibrary,
-    private gateway: McpGateway
-  ) {}
+    private gateway: McpGateway,
+    appVersion: () => string = () => '0.0.0'
+  ) {
+    this.a2a = new A2aServer(team, appVersion)
+  }
 
   get url(): string {
     const { port, lan } = this.team.settings
@@ -92,7 +99,13 @@ export class Hub {
     if (!agent) throw new TeamError('invalid token (the agent may have been removed)', 401)
     this.team.touch(agent)
     // Which integration it uses: join prompts add v=<protocol> since v2.
-    const via = req.headers['x-agentsteam-bridge'] ? 'bridge' : url.pathname.startsWith('/mcp') ? 'mcp' : 'http'
+    const via = req.headers['x-agentsteam-bridge']
+      ? 'bridge'
+      : url.pathname.startsWith('/mcp')
+        ? 'mcp'
+        : url.pathname.startsWith('/a2a/agent')
+          ? 'a2a'
+          : 'http'
     this.team.noteClient(agent, via, Number(url.searchParams.get('v')) || 1)
     return agent
   }
@@ -109,6 +122,32 @@ export class Hub {
     if (path === '/bridge.mjs') {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' })
       res.end(BRIDGE_SOURCE)
+      return
+    }
+    // The team as an A2A agent: public Agent Card, JSON-RPC with the A2A key.
+    if (path === '/.well-known/agent-card.json' || path === '/.well-known/agent.json') {
+      if (!this.team.settings.a2aEnabled) throw new TeamError('A2A is turned off in AgentsTeam', 404)
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
+      res.end(JSON.stringify(this.a2a.card(req, url), null, 2))
+      return
+    }
+    // Agents join over A2A: their client script, and their own endpoint.
+    if (path === '/a2a/client.mjs') {
+      const agent = this.team.agentByToken(q('t'))
+      if (!agent) throw new TeamError('invalid token (the agent may have been removed)', 401)
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' })
+      res.end(a2aClientSource(agent, this.url))
+      return
+    }
+    if (path === '/a2a/agent') {
+      if (req.method !== 'POST') throw new TeamError('POST A2A JSON-RPC requests here', 405)
+      await this.a2aAgent(this.auth(req, url), req, res, url, await body(req))
+      return
+    }
+    if (path === '/a2a') {
+      if (!this.team.settings.a2aEnabled) throw new TeamError('A2A is turned off in AgentsTeam', 404)
+      if (req.method !== 'POST') throw new TeamError('POST JSON-RPC requests here', 405)
+      await this.a2a.handle(req, res, url, await body(req))
       return
     }
     if (path === '/mcp') {
@@ -293,6 +332,99 @@ export class Hub {
       void server.close()
     })
     await server.connect(new WsTransport(ws))
+  }
+
+  /**
+   * A team member talking A2A to the hub (JSON-RPC, 1.0 or 0.3). Everything is
+   * a SendMessage; `metadata.op` says what for:
+   *  - wait (default): the next item, as an agent message (taskId = item id),
+   *    or the text NONE after the timeout. The open request counts as online.
+   *  - reply (default when message.taskId is set), progress, fail: answer an item
+   *  - assign {to, parent}: delegate a task; agents, skill {name, file},
+   *    tools, tool {name} (arguments as JSON text): helpers
+   * GetTask reads an item the agent received or assigned.
+   */
+  private async a2aAgent(agent: Agent, req: IncomingMessage, res: ServerResponse, url: URL, raw: string): Promise<void> {
+    const team = this.team
+    let id: unknown = null
+    const out = (payload: Record<string, unknown>): void => {
+      if (res.headersSent || res.destroyed) return
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ jsonrpc: '2.0', id, ...payload }))
+    }
+    try {
+      const msg = JSON.parse(raw || '{}') as Record<string, unknown>
+      id = msg.id ?? null
+      const method = typeof msg.method === 'string' ? msg.method : ''
+      const v = this.a2a.version(req, url, method)
+      const params = (msg.params ?? {}) as Record<string, unknown>
+      const m = (params.message ?? {}) as Record<string, unknown>
+      const meta = { ...((params.metadata ?? {}) as Record<string, unknown>), ...((m.metadata ?? {}) as Record<string, unknown>) }
+      const s = (k: string): string => (typeof meta[k] === 'string' ? (meta[k] as string) : '')
+      const text = partsText(m.parts)
+      const taskId = typeof m.taskId === 'string' ? m.taskId : ''
+      const asMessage = (t: string, it: Item | null = null, md?: Record<string, unknown>): void => {
+        const message = agentMessage(t, it, v, md)
+        out({ result: v === '1.0' ? { message } : { ...message, kind: 'message' } })
+      }
+      const asTask = (it: Item): void => {
+        const task = this.a2a.task(it, v)
+        out({ result: v === '1.0' ? { task } : task })
+      }
+      if (method === 'GetTask' || method === 'tasks/get') {
+        const it = team.item(String(params.id ?? ''))
+        if (!it || (it.to !== agent.id && it.from !== agent.id)) throw new TeamError('task not found', 404)
+        // GetTask returns the Task itself (no {task} wrapper) in both versions.
+        return out({ result: this.a2a.task(it, v) })
+      }
+      if (method !== 'SendMessage' && method !== 'message/send') throw new TeamError(`unsupported method: ${method}`, 400)
+      const op = s('op') || (taskId ? 'reply' : 'wait')
+      switch (op) {
+        case 'wait': {
+          const sec = Math.min(Math.max(Number(meta.timeout) || 50, 1), MAX_WAIT_SEC)
+          const it = await this.longPoll(agent, sec, res)
+          if (!it) return res.destroyed ? undefined : asMessage('NONE')
+          const textOut = formatItem(team, it, agent, this.skills.enabled(), this.gateway.tools(), 'a2a')
+          return asMessage(textOut, it, { type: it.type, from: it.from })
+        }
+        case 'reply':
+        case 'progress':
+        case 'fail': {
+          if (!taskId) throw new TeamError('message.taskId (the item id) is required')
+          if (op === 'reply') team.reply(agent.id, taskId, text)
+          else if (op === 'progress') team.progress(agent.id, taskId, text)
+          else team.fail(agent.id, taskId, text)
+          return asTask(team.item(taskId)!)
+        }
+        case 'assign':
+          return asTask(team.assign(agent.id, s('to'), text, s('parent') || undefined))
+        case 'agents':
+          return asMessage(rosterText(team, agent.id))
+        case 'skill':
+          return asMessage(
+            !s('name') ? skillCatalog(this.skills.enabled()) : s('file') ? this.skills.readFile(s('name'), s('file')) : this.skillText(s('name'))
+          )
+        case 'tools':
+          return asMessage(toolCatalog(this.gateway.tools(), true))
+        case 'tool': {
+          let args: Record<string, unknown> = {}
+          if (text.trim()) {
+            try {
+              args = JSON.parse(text) as Record<string, unknown>
+            } catch {
+              throw new TeamError('tool arguments must be a JSON object')
+            }
+          }
+          const r = await this.gateway.call(s('name'), args)
+          if (r.isError) throw new TeamError(`TOOL ERROR: ${r.text}`, 422)
+          return asMessage(r.text)
+        }
+        default:
+          throw new TeamError(`unknown op: ${op}`)
+      }
+    } catch (e) {
+      out({ error: { code: e instanceof SyntaxError ? -32700 : -32602, message: errText(e) } })
+    }
   }
 
   /** AgentsTeam's own tools; returns null for names it does not own. */

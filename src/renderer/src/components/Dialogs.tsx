@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy, Database, FolderInput, Languages, Link2, Network, Palette, RefreshCw, Terminal, Trash2 } from 'lucide-react'
+import { Check, Copy, Database, Eye, EyeOff, FolderInput, Globe, Languages, Link2, Network, Palette, RefreshCw, Terminal, Trash2 } from 'lucide-react'
 import { displayVersion, LANGS, type LangSetting, type MessageKey } from '@shared/i18n'
-import type { AgentKind, AgentView, AppState, CliConfig, ThemePlugin, ThemeSetting } from '@shared/types'
+import type { A2aCard, AgentKind, AgentView, AppState, CliConfig, ThemePlugin, ThemeSetting } from '@shared/types'
 import { useT } from '../i18n'
-import { Button, cx, Dropdown, Field, inputCls, joinArgs, Modal, splitArgs, type DropdownOption } from '../ui'
+import { Button, cx, Dropdown, Field, inputCls, joinArgs, Modal, splitArgs, Toggle, type DropdownOption } from '../ui'
 
 interface Preset {
   id: string
@@ -127,7 +127,31 @@ export function AgentDialog({
   const [args, setArgs] = useState(joinArgs(agent?.cli?.args ?? PRESETS[0].args))
   const [cwd, setCwd] = useState(agent?.cli?.cwd ?? '')
   const [timeoutSec, setTimeoutSec] = useState(agent?.cli?.timeoutSec ?? 1800)
+  const [a2aUrl, setA2aUrl] = useState(agent?.a2a?.url ?? '')
+  const [a2aAuth, setA2aAuth] = useState(agent?.a2a?.auth ?? '')
+  const [card, setCard] = useState<A2aCard | undefined>(agent?.a2a?.card)
+  const [fetching, setFetching] = useState(false)
   const [err, setErr] = useState('')
+
+  const clean = (e: unknown): string =>
+    e instanceof Error ? e.message.replace(/^Error invoking remote method '\w+': (Error: )?/, '') : String(e)
+  const readCard = async (): Promise<A2aCard | undefined> => {
+    setFetching(true)
+    setErr('')
+    try {
+      const c = await window.api.fetchA2aCard(a2aUrl.trim(), a2aAuth.trim() || undefined)
+      setCard(c)
+      if (!name.trim()) setName(c.name)
+      if (!description.trim()) setDescription(c.description || c.skills.map((s) => s.name).join(', '))
+      return c
+    } catch (e) {
+      setCard(undefined)
+      setErr(t('a2a.cardFailed', { error: clean(e) }))
+      return undefined
+    } finally {
+      setFetching(false)
+    }
+  }
 
   const pick = (p: Preset): void => {
     setPreset(p)
@@ -139,12 +163,18 @@ export function AgentDialog({
   const submit = async (): Promise<void> => {
     const cli: CliConfig | undefined =
       kind === 'cli' ? { command: command.trim(), args: splitArgs(args), cwd: cwd.trim(), timeoutSec } : undefined
+    let a2a
+    if (kind === 'a2a') {
+      const c = card && agent?.a2a?.url === a2aUrl.trim() ? card : card ?? (await readCard())
+      if (!c) return
+      a2a = { url: a2aUrl.trim(), auth: a2aAuth.trim() || undefined, card: c }
+    }
     try {
       if (agent) {
-        await window.api.updateAgent(agent.id, { name, description, cli })
+        await window.api.updateAgent(agent.id, { name, description, cli, a2a })
         onClose()
       } else {
-        const a = await window.api.addAgent({ name, kind, description, cli })
+        const a = await window.api.addAgent({ name, kind, description, cli, a2a })
         onCreated?.(a)
       }
     } catch (e) {
@@ -155,7 +185,7 @@ export function AgentDialog({
   return (
     <Modal title={editing ? t('agent.editTitle', { name: agent.name }) : t('agent.connect')} onClose={onClose}>
       {!editing && (
-        <div className="mb-5 grid grid-cols-2 gap-2">
+        <div className="mb-5 grid grid-cols-3 gap-2">
           <KindCard
             active={kind === 'prompt'}
             onClick={() => setKind('prompt')}
@@ -170,7 +200,57 @@ export function AgentDialog({
             title={t('agent.cliTitle')}
             desc={t('agent.cliDesc')}
           />
+          <KindCard
+            active={kind === 'a2a'}
+            onClick={() => setKind('a2a')}
+            icon={<Globe size={18} />}
+            title={t('agent.a2aTitle')}
+            desc={t('agent.a2aDesc')}
+          />
         </div>
+      )}
+
+      {kind === 'a2a' && (
+        <>
+          <Field label={t('a2a.url')} hint={t('a2a.urlHint')}>
+            <div className="flex gap-2">
+              <input
+                className={cx(inputCls, 'font-mono')}
+                value={a2aUrl}
+                onChange={(e) => {
+                  setA2aUrl(e.target.value)
+                  setCard(undefined)
+                }}
+                placeholder="https://agent.example.com"
+              />
+              <Button className="border border-line" onClick={() => void readCard()} disabled={!a2aUrl.trim() || fetching}>
+                <RefreshCw size={14} className={fetching ? 'animate-spin' : ''} /> {t('a2a.readCard')}
+              </Button>
+            </div>
+          </Field>
+          <Field label={t('a2a.auth')} hint={t('a2a.authHint')}>
+            <input
+              type="password"
+              className={cx(inputCls, 'font-mono')}
+              value={a2aAuth}
+              onChange={(e) => setA2aAuth(e.target.value)}
+              placeholder={t('a2a.authPh')}
+            />
+          </Field>
+          {card && (
+            <div className="-mt-1 mb-4 rounded-xl border border-good/25 bg-good/5 px-3 py-2 text-xs leading-relaxed">
+              <div className="text-good">
+                {t('a2a.cardOk', { name: card.name, version: card.version })}
+              </div>
+              <div className="break-all font-mono text-muted">{card.endpoint}</div>
+              {card.skills.length > 0 && (
+                <div className="mt-1 text-muted">
+                  {t('a2a.skills')}: {card.skills.map((sk) => sk.name).join(' · ')}
+                </div>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       {kind === 'cli' && !editing && (
@@ -261,14 +341,14 @@ function KindCard(p: { active: boolean; onClick: () => void; icon: ReactNode; ti
 
 export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: () => void }): ReactNode {
   const t = useT()
-  const [tab, setTab] = useState<'prompt' | 'bridge'>('prompt')
+  const [tab, setTab] = useState<'prompt' | 'a2a'>('prompt')
   const [prompt, setPrompt] = useState('')
-  const [bridge, setBridge] = useState<{ claude: string; codex: string; config: string } | null>(null)
+  const [setup, setSetup] = useState<{ endpoint: string; token: string; example: string } | null>(null)
   const [copied, setCopied] = useState('')
 
   useEffect(() => {
     void window.api.getJoinPrompt(agent.id).then(setPrompt)
-    void window.api.getBridgeSetup(agent.id).then(setBridge)
+    void window.api.getA2aSetup(agent.id).then(setSetup)
   }, [agent.id])
 
   const copy = async (key: string, text: string): Promise<void> => {
@@ -284,11 +364,20 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
       {copied === k ? t('prompt.copied') : primary ? t('prompt.copy') : t('bridge.copy')}
     </Button>
   )
+  const Line = ({ k, label, value }: { k: string; label: string; value: string }): ReactNode => (
+    <>
+      <div className="mb-1.5 text-[12.5px] text-muted">{label}</div>
+      <div className="mb-4 flex items-start gap-2">
+        <pre className={cx(pre, 'flex-1 break-all py-2.5')}>{value}</pre>
+        <CopyBtn k={k} text={value} />
+      </div>
+    </>
+  )
 
   return (
     <Modal title={t('prompt.title', { name: agent.name })} onClose={onClose} width={720}>
       <div className="mb-3 flex gap-1 rounded-lg border border-line p-1 text-sm">
-        {(['prompt', 'bridge'] as const).map((k) => (
+        {(['prompt', 'a2a'] as const).map((k) => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -297,7 +386,7 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
               tab === k ? 'bg-accent/10 text-accent' : 'text-muted hover:text-fg'
             )}
           >
-            {t(k === 'prompt' ? 'prompt.tabPrompt' : 'prompt.tabBridge')}
+            {t(k === 'prompt' ? 'prompt.tabPrompt' : 'prompt.tabA2a')}
           </button>
         ))}
       </div>
@@ -311,29 +400,13 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
           </div>
         </>
       ) : (
-        bridge && (
+        setup && (
           <>
-            <p className="mb-3 text-sm text-muted">{t('bridge.desc')}</p>
-            {(
-              [
-                ['claude', 'Claude Code', bridge.claude],
-                ['codex', 'Codex CLI', bridge.codex]
-              ] as const
-            ).map(([k, label, cmd]) => (
-              <div key={k}>
-                <div className="mb-1.5 text-[12.5px] text-muted">{label}</div>
-                <div className="mb-4 flex items-start gap-2">
-                  <pre className={cx(pre, 'flex-1 break-all')}>{cmd}</pre>
-                  <CopyBtn k={k} text={cmd} />
-                </div>
-              </div>
-            ))}
-            <div className="mb-1.5 text-[12.5px] text-muted">{t('bridge.step2')}</div>
-            <div className="flex items-start gap-2">
-              <pre className={cx(pre, 'max-h-[30vh] flex-1')}>{bridge.config}</pre>
-              <CopyBtn k="cfg" text={bridge.config} />
-            </div>
-            <p className="mt-3 text-xs text-muted">{t('bridge.note')}</p>
+            <p className="mb-3 text-sm text-muted">{t('a2aJoin.desc')}</p>
+            <Line k="ep" label={t('a2aJoin.endpoint')} value={setup.endpoint} />
+            <Line k="tok" label={t('a2aJoin.token')} value={setup.token} />
+            <Line k="ex" label={t('a2aJoin.example')} value={setup.example} />
+            <p className="text-xs leading-relaxed text-muted">{t('a2aJoin.ops')}</p>
             <div className="mt-4 flex justify-end">
               <Button onClick={onClose}>{t('common.close')}</Button>
             </div>
@@ -517,6 +590,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
                 <div className="text-xs text-muted">{t('settings.lanHint')}</div>
               </div>
             </label>
+            <A2aSettings state={state} />
           </>
         )
       case 'updates':
@@ -598,5 +672,61 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         </div>
       </div>
     </Modal>
+  )
+}
+
+/** The team as an A2A agent: on/off, Agent Card URL and key. */
+function A2aSettings({ state }: { state: AppState }): ReactNode {
+  const t = useT()
+  const [show, setShow] = useState(false)
+  const [copied, setCopied] = useState('')
+  const on = state.settings.a2aEnabled
+  const key = state.settings.a2aKey
+  const cardUrl = `${state.hubUrl}/.well-known/agent-card.json`
+  const copy = async (k: string, text: string): Promise<void> => {
+    await window.api.copy(text)
+    setCopied(k)
+    setTimeout(() => setCopied(''), 1500)
+  }
+  const Row = ({ k, label, value, mono = true, secret = false }: { k: string; label: string; value: string; mono?: boolean; secret?: boolean }): ReactNode => (
+    <div className="mb-2.5">
+      <div className="mb-1 text-xs text-muted">{label}</div>
+      <div className="flex items-center gap-2">
+        <div className={cx('selectable min-w-0 flex-1 truncate rounded-lg border border-line bg-field px-3 py-1.5 text-xs', mono && 'font-mono')}>
+          {secret && !show ? '•'.repeat(24) : value}
+        </div>
+        {secret && (
+          <Button variant="ghost" className="border border-line" onClick={() => setShow(!show)} title={t(show ? 'a2a.hideKey' : 'a2a.showKey')}>
+            {show ? <EyeOff size={14} /> : <Eye size={14} />}
+          </Button>
+        )}
+        <Button variant="ghost" className="border border-line" onClick={() => void copy(k, value)} title={t('bridge.copy')}>
+          {copied === k ? <Check size={14} /> : <Copy size={14} />}
+        </Button>
+      </div>
+    </div>
+  )
+  return (
+    <div className="mt-2 border-t border-line pt-4">
+      <div className="mb-3 flex items-start gap-3">
+        <Toggle on={on} onChange={(v) => void window.api.updateSettings({ a2aEnabled: v })} />
+        <div>
+          <div className="text-sm">{t('a2a.serve')}</div>
+          <div className="text-xs text-muted">{t('a2a.serveHint')}</div>
+        </div>
+      </div>
+      {on && (
+        <>
+          <Row k="card" label={t('a2a.cardUrl')} value={cardUrl} />
+          <Row k="key" label={t('a2a.key')} value={key} secret />
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-xs text-muted/80">{t('a2a.keyHint')}</div>
+            <Button className="border border-line" onClick={() => window.confirm(t('a2a.resetConfirm')) && void window.api.resetA2aKey()}>
+              <RefreshCw size={14} /> {t('a2a.resetKey')}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
   )
 }

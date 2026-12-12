@@ -6,6 +6,20 @@
 
 ## [未发布]
 
+### 新增
+
+- A2A Agent：可以按 A2A 地址添加远程 Agent（ADK、LangGraph、CrewAI、Gemini CLI 的 A2A 服务等）。AgentsTeam 会读取它的 Agent Card，用 SendMessage 下发任务并跟进到完成，过程中同步进度；通讯验证通过读取 Agent Card 完成。同时支持 A2A 1.0 和 0.3。
+- 团队作为 A2A Agent：Hub 在 `/.well-known/agent-card.json` 发布 Agent Card，并在 `/a2a` 接收 A2A 任务（需要 Bearer 密钥，见“设置 → Hub 与网络”）。任务交给主 Agent，或交给 `message.metadata.agent` 指定的 Agent；支持阻塞和流式发送、GetTask、CancelTask 和 ListTasks。
+
+### 变更
+
+- Agent 统一通过 A2A 接入：接入提示词让 Agent 从 Hub 下载一个小的 A2A 客户端，循环执行 `wait` 即可，无需配置 MCP，也无需重启。每条消息都会给出回复它的完整命令。“A2A 详情”标签页提供该 Agent 的端点和令牌，方便本身支持 A2A 的 Agent 直接调用。
+- 对接版本 4：仍在使用 curl 或 MCP 的 Agent 会收到一次更新消息，提示切换到 A2A 客户端；在此之前旧接口继续可用。
+
+### 修复
+
+- 窗口失去响应时不会再一直卡死：几秒后 AgentsTeam 会提示重新加载窗口（Agent 和消息都会保留），并把这次卡顿及之前的最后几次点击记录到数据目录的 `logs/hangs.log`。
+
 ## [0.01.008] - 2026-12-12
 
 ### 修复

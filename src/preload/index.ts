@@ -40,11 +40,14 @@ const api: Api = {
   openReleases: call('openReleases') as Api['openReleases'],
   verifyAgent: call('verifyAgent') as Api['verifyAgent'],
   sendUpgrade: call('sendUpgrade') as Api['sendUpgrade'],
-  getBridgeSetup: call('getBridgeSetup') as Api['getBridgeSetup'],
+  getA2aSetup: call('getA2aSetup') as Api['getA2aSetup'],
   createHtmlPreview: call('createHtmlPreview') as Api['createHtmlPreview'],
   openHtmlExternal: call('openHtmlExternal') as Api['openHtmlExternal'],
   importThemes: call('importThemes') as Api['importThemes'],
-  removeTheme: call('removeTheme') as Api['removeTheme']
+  removeTheme: call('removeTheme') as Api['removeTheme'],
+  fetchA2aCard: call('fetchA2aCard') as Api['fetchA2aCard'],
+  resetA2aKey: call('resetA2aKey') as Api['resetA2aKey'],
+  breadcrumb: (text: string) => ipcRenderer.send('breadcrumb', String(text).slice(0, 120))
 }
 
 contextBridge.exposeInMainWorld('api', api)

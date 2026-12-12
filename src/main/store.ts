@@ -18,7 +18,9 @@ export const DEFAULT_SETTINGS: Settings = {
   lan: false,
   language: 'system',
   autoUpdate: true,
-  theme: 'dark'
+  theme: 'dark',
+  a2aEnabled: true,
+  a2aKey: ''
 }
 
 /** Keep at most this many items on disk (oldest finished items are dropped). */

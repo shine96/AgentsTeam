@@ -1,53 +1,38 @@
 import type { Agent, Item, SkillInfo } from '@shared/types'
 import { PROTOCOL_VERSION } from '@shared/types'
 import type { GatewayTool } from './mcp-gateway'
+import { a2aClientFile } from './a2a-client'
 import type { Team } from './team'
 
 /**
- * How an MCP client starts the AgentsTeam bridge: `node -e` loads the bridge
- * from the hub on every start (so it is always current) and runs it. It
- * retries while the hub is not up yet.
- */
-export const BRIDGE_LOADER =
-  '(async()=>{for(;;){try{const s=await(await fetch(process.env.AGENTSTEAM_HUB+"/bridge.mjs")).text();return import("data:text/javascript,"+encodeURIComponent(s))}catch{await new Promise(r=>setTimeout(r,3000))}}})()'
-
-/** The agent's MCP server entry, in the common `mcpServers` format. */
-export function mcpEntry(agent: Agent, hubUrl: string): { command: string; args: string[]; env: Record<string, string> } {
-  return {
-    command: 'node',
-    args: ['-e', BRIDGE_LOADER],
-    env: { AGENTSTEAM_HUB: hubUrl, AGENTSTEAM_TOKEN: agent.token }
-  }
-}
-
-/** One-line setup commands for clients that have an `mcp add` command. */
-export function mcpCommands(agent: Agent, hubUrl: string): { claude: string; codex: string } {
-  const env = `AGENTSTEAM_HUB=${hubUrl}`
-  const tok = `AGENTSTEAM_TOKEN=${agent.token}`
-  const run = `node -e '${BRIDGE_LOADER}'`
-  return {
-    claude: `claude mcp add agentsteam -e ${env} -e ${tok} -- ${run}`,
-    codex: `codex mcp add agentsteam --env ${env} --env ${tok} -- ${run}`
-  }
-}
-
-/**
  * The prompt the user pastes into an agent client (Claude Code, Codex CLI,
- * Gemini CLI, Cursor, ...). Everything runs over MCP: the client starts the
- * AgentsTeam bridge, which keeps a WebSocket to the hub open, and every item
- * says which tool answers it, so the prompt itself stays short.
+ * Gemini CLI, Cursor, ...). Agents join over A2A: the hub serves each agent
+ * a small A2A client script, and every item says which command answers it,
+ * so the prompt itself stays short.
  */
 export function joinPrompt(agent: Agent, hubUrl: string): string {
-  const cfg = JSON.stringify(mcpEntry(agent, hubUrl))
-  return `You are "${agent.name}", an agent in an AgentsTeam team, connected through the MCP server "agentsteam".
+  const f = a2aClientFile(agent)
+  return `You are "${agent.name}", an agent in an AgentsTeam team, connected over the A2A protocol. Work in a loop; never stop on your own or ask the user between items.
 
-1. If its tools (wait_for_item, reply, ...) are missing, add this stdio server (Node.js 18+), e.g. claude mcp add-json agentsteam '<json>', then reload MCP servers or ask the user to restart you:
-   ${cfg}
-2. Loop: call wait_for_item (NONE: call again). Do what each item says, answer with the tool it names, then wait again. Never stop on your own or ask the user between items. Your token is yours alone: never share it, and never run heartbeat or placeholder processes for yourself or other agents.`
+1. Once (Node.js 18+), in your working directory:
+   node -e "fetch('${hubUrl}/a2a/client.mjs?t=${agent.token}').then(r=>r.text()).then(s=>require('fs').writeFileSync('${f}',s))"
+2. Run: node ${f} wait
+   NONE: run it again. Otherwise it prints an item and the exact command that answers it. Do that, then run step 2 again.
+If a command fails, wait a few seconds and retry. Your token is yours alone: never share it or run heartbeat/placeholder processes for anyone.`
 }
 
-/** How an item is presented: old curl loop or MCP tools. */
-export type ItemStyle = 'http' | 'mcp'
+/** Details for agents and frameworks that speak A2A themselves. */
+export function a2aSetup(agent: Agent, hubUrl: string): { endpoint: string; token: string; example: string } {
+  const endpoint = `${hubUrl}/a2a/agent`
+  return {
+    endpoint,
+    token: agent.token,
+    example: `curl -s ${endpoint} -H "A2A-Version: 1.0" -H "Authorization: Bearer ${agent.token}" -H "content-type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"m1","role":"ROLE_USER","parts":[{"text":""}],"metadata":{"op":"wait"}}}}'`
+  }
+}
+
+/** How an item is presented: old curl loop, MCP tools, or the A2A client. */
+export type ItemStyle = 'http' | 'mcp' | 'a2a'
 
 /** Plain-text rendering of an item for the agent that receives it. */
 export function formatItem(
@@ -85,8 +70,9 @@ export function formatItem(
   }
   lines.push('---', it.content)
 
-  if (style === 'mcp') {
-    lines.push('---', ...toolHints(it, master, skills, tools, open, forMsg))
+  if (style === 'mcp' || style === 'a2a') {
+    const how = style === 'a2a' ? a2aCommands(agent) : MCP_COMMANDS
+    lines.push('---', ...toolHints(it, master, skills, tools, open, forMsg, how))
     return lines.join('\n')
   }
   if (it.type === 'ping') lines.push('', `(Reply now yourself: POST the line to /api/reply?t=<token>&item=${it.id})`)
@@ -100,56 +86,96 @@ export function formatItem(
 }
 
 /** What to do with an item, in terms of the MCP tools. */
+/** How an agent issues each operation: MCP tool calls or A2A client commands. */
+interface Commands {
+  reply: (id: string, text: string) => string
+  progress: (id: string) => string
+  fail: (id: string) => string
+  agents: string
+  assign: (parent: string) => string
+  skill: string
+  tools: string
+  next: string
+}
+
+const MCP_COMMANDS: Commands = {
+  reply: (id, text) => `reply(item="${id}", text=${text})`,
+  progress: (id) => `report_progress(item="${id}", text=...)`,
+  fail: (id) => `fail(item="${id}", reason=...)`,
+  agents: 'list_agents',
+  assign: (parent) => `assign_task(to=AGENT_ID, task=..., parent="${parent}")`,
+  skill: 'get_skill(name=...)',
+  tools: 'Shared MCP tools (call them directly, they are in your agentsteam tools):',
+  next: 'Then call wait_for_item again.'
+}
+
+function a2aCommands(agent: Agent): Commands {
+  const c = `node ${a2aClientFile(agent)}`
+  return {
+    reply: (id, text) => `${c} reply ${id} ${text.startsWith('"') ? text : 'answer.md'}`,
+    progress: (id) => `${c} progress ${id} "short note"`,
+    fail: (id) => `${c} fail ${id} "reason"`,
+    agents: `${c} agents`,
+    assign: (parent) => `${c} assign AGENT_ID task.md --parent ${parent}`,
+    skill: `${c} skill NAME`,
+    tools: `Shared tools (arguments: ${c} tools; call: ${c} tool NAME args.json):`,
+    next: `Then: ${c} wait`
+  }
+}
+
 function toolHints(
   it: Item,
   master: boolean,
   skills: SkillInfo[],
   tools: GatewayTool[],
   open: number,
-  forMsg: string
+  forMsg: string,
+  how: Commands
 ): string[] {
   const id = it.id
   const out: string[] = []
+  const file = how !== MCP_COMMANDS
   switch (it.type) {
     case 'ping':
-      out.push(`Connectivity check. Answer it yourself right away: reply(item="${id}", text="${(it.content.match(/PONG \S+/) ?? ['PONG'])[0]}")`)
+      out.push(`Connectivity check. Answer it yourself right away: ${how.reply(id, `"${(it.content.match(/PONG \S+/) ?? ['PONG'])[0]}"`)}`)
       break
     case 'upgrade':
-      out.push(`Integration update for you only. Check and switch as described above, then answer: reply(item="${id}", text="<one line>")`)
+      out.push(`Integration update for you only. Check and switch as described above, then answer: ${how.reply(id, '"<one line>"')}`)
       break
     case 'result':
       out.push(
         open > 0 || !forMsg
           ? 'A teammate finished a task you assigned. No reply needed.'
-          : `All subtasks are back. Answer the user with a concise summary: reply(item="${forMsg}", text=...)`
+          : `All subtasks are back. Answer the user with a concise summary${file ? ' (write it to answer.md)' : ''}: ${how.reply(forMsg, 'summary')}`
       )
       break
     case 'user_message':
       if (master)
         out.push(
           'You are the master: split the request into subtasks and delegate them with full context (do work yourself only when no teammate fits).',
-          `Teammates: list_agents. Delegate: assign_task(to=AGENT_ID, task=..., parent="${id}").`,
-          `Results arrive as TYPE result. When all are back: reply(item="${id}", text=summary).`,
+          `Teammates: ${how.agents}. Delegate${file ? ' (task with full context in task.md)' : ''}: ${how.assign(id)}`,
+          `Results arrive as TYPE result. When all are back${file ? ' (summary in answer.md)' : ''}: ${how.reply(id, 'summary')}`,
           'If a teammate is offline or fails, tell the user. Never start, imitate or keep another agent online yourself.'
         )
-      else out.push(`Handle it, then: reply(item="${id}", text=your answer)`)
+      else out.push(`Handle it${file ? ', write your answer to answer.md' : ''}, then: ${how.reply(id, 'your answer')}`)
       break
     case 'task':
       out.push(
         'Do this task in your working directory.',
-        `Done: reply(item="${id}", text=result). Progress (optional): report_progress(item="${id}", text=...). Cannot do it: fail(item="${id}", reason=...).`
+        `Done${file ? ' (result in answer.md)' : ''}: ${how.reply(id, 'result')}`,
+        `Progress (optional): ${how.progress(id)}. Cannot do it: ${how.fail(id)}`
       )
       break
   }
   if ((it.type === 'task' || it.type === 'user_message') && skills.length) {
-    out.push('', 'Skills (load one that fits before starting: get_skill(name=...)):')
+    out.push('', `Skills (load one that fits before starting: ${how.skill}):`)
     for (const s of skills) out.push(`- ${s.name}: ${oneLine(s.description, 200) || '(no description)'}`)
   }
   if ((it.type === 'task' || it.type === 'user_message') && tools.length) {
-    out.push('', 'Shared MCP tools (call them directly, they are in your agentsteam tools):')
+    out.push('', how.tools)
     for (const tl of tools) out.push(`- ${tl.name}: ${oneLine(tl.description, 160)}`)
   }
-  out.push('', 'Then call wait_for_item again.')
+  out.push('', how.next)
   return out
 }
 
@@ -225,6 +251,18 @@ export function cliTaskPrompt(team: Team, agent: Agent, it: Item, r: Resources):
   } from ${from}. Do it now in the current working directory without asking questions. Your final answer is sent back as your report, so end with a clear, self-contained summary of what you did and the result.${resourcesText(agent, r)}
 
 ## ${it.type === 'task' ? 'Task' : 'Message'}
+${it.content}`
+}
+
+/**
+ * What an A2A agent is sent for a task: the work itself, with just enough
+ * context. Remote agents have their own tools, so no local paths or hub
+ * instructions.
+ */
+export function a2aTaskPrompt(team: Team, agent: Agent, it: Item): string {
+  if (it.from === 'user') return it.content
+  return `Task from "${team.name(it.from)}", the coordinator of an AgentsTeam multi-agent team you are part of as "${agent.name}". Do it without asking questions and end with a clear, self-contained answer.
+
 ${it.content}`
 }
 
@@ -324,21 +362,14 @@ export function upgradePrompt(agent: Agent, hubUrl: string): string {
   const v = agent.protocol ?? 1
   return `AgentsTeam was updated and the way agents connect to it has changed (you use integration version ${v}, the app now uses ${PROTOCOL_VERSION}).
 
-Agents now connect only through MCP (the "agentsteam" MCP server), no longer with curl. Do this yourself; do not forward it to anyone:
-1. If you do not have the agentsteam MCP tools yet, add the server as in step 1 below.
-2. Reply to this item with exactly one line, the way you received it:
-- UPDATED ${PROTOCOL_VERSION}   if you added it now, or
-- UP TO DATE ${PROTOCOL_VERSION}   if you already use the agentsteam MCP tools.
-3. If the tools are not loaded yet, tell the user to restart you (or reload MCP servers). Until then keep your current loop; afterwards follow step 2 below.
+Agents now connect over the A2A protocol (no longer curl or the agentsteam MCP server). Do this yourself; do not forward it to anyone:
+1. Download your A2A client as in step 1 below.
+2. Answer this item the way you received it, with exactly one line:
+- UPDATED ${PROTOCOL_VERSION}   if you switched now, or
+- UP TO DATE ${PROTOCOL_VERSION}   if you already use the A2A client.
+3. From then on use the loop in step 2 below instead of your old one (no restart needed).
 
 ===== Current instructions =====
 ${joinPrompt(agent, hubUrl)}`
 }
 
-/** Manual MCP setup shown in the app. */
-export function bridgeSetup(agent: Agent, hubUrl: string): { claude: string; codex: string; config: string } {
-  return {
-    ...mcpCommands(agent, hubUrl),
-    config: JSON.stringify({ mcpServers: { agentsteam: mcpEntry(agent, hubUrl) } }, null, 2)
-  }
-}

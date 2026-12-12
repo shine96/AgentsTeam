@@ -6,10 +6,12 @@ import { tmpdir } from 'node:os'
 import { app, nativeTheme, BrowserWindow, clipboard, dialog, ipcMain, protocol, shell } from 'electron'
 import type { AppState, NewAgentInput, NewMcpServer, Settings, Theme } from '@shared/types'
 import { CliRunner } from './cli-runner'
+import { fetchCard } from './a2a'
+import { guardHangs } from './hang-guard'
 import { Hub } from './hub'
 import { currentLang, setLanguage, t } from './i18n'
 import { McpGateway } from './mcp-gateway'
-import { bridgeSetup, joinPrompt, upgradePrompt } from './prompts'
+import { a2aSetup, joinPrompt, upgradePrompt } from './prompts'
 import { SkillLibrary } from './skills'
 import { ThemeLibrary } from './themes'
 import { Store } from './store'
@@ -50,7 +52,9 @@ const team = new Team(store)
 const skills = new SkillLibrary(join(dataDir, 'skills'), store)
 const themes = new ThemeLibrary(join(dataDir, 'themes'))
 const gateway = new McpGateway(store)
-const hub = new Hub(team, skills, gateway)
+const hub = new Hub(team, skills, gateway, () => app.getVersion())
+// Key A2A clients must send to the team endpoint (/a2a).
+if (!team.settings.a2aKey) team.updateSettings({ a2aKey: newA2aKey() })
 team.upgradeText = (a) => upgradePrompt(a, hub.url)
 const runner = new CliRunner(team, () => ({
   // Hosted CLIs run on this machine: always use the loopback address.
@@ -157,6 +161,12 @@ function createWindow(): void {
     }
   })
   win.once('ready-to-show', () => win?.show())
+  guardHangs(
+    win,
+    dataDir,
+    () =>
+      `v${app.getVersion()} ${process.platform} theme=${team.settings.theme} agents=${team.agents.length} items=${team.items.length}\n  last clicks:\n${breadcrumbs.map((b) => `    ${b}`).join('\n') || '    (none)'}`
+  )
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
@@ -177,6 +187,13 @@ function handle<A extends unknown[], R>(channel: string, fn: (...args: A) => R |
   })
 }
 
+/** The last UI clicks, for hang reports. */
+const breadcrumbs: string[] = []
+ipcMain.on('breadcrumb', (_e, text: unknown) => {
+  breadcrumbs.push(`${new Date().toISOString().slice(11, 19)} ${String(text).slice(0, 120)}`)
+  if (breadcrumbs.length > 20) breadcrumbs.shift()
+})
+
 handle('getState', () => snapshot())
 handle('addAgent', (input: NewAgentInput) => {
   const a = team.addAgent(input)
@@ -189,10 +206,10 @@ handle('sendMessage', (to: string, content: string) => void team.sendUserMessage
 handle('cancelItem', (id: string) => team.cancel(id))
 handle('verifyAgent', (id: string) => void team.verify(id))
 handle('sendUpgrade', (id: string) => void team.sendUpgrade(id))
-handle('getBridgeSetup', (id: string) => {
+handle('getA2aSetup', (id: string) => {
   const a = team.agent(id)
   if (!a) throw new Error(t('err.agentNotFound'))
-  return bridgeSetup(a, hub.url)
+  return a2aSetup(a, hub.url)
 })
 handle('clearHistory', () => team.clearHistory())
 handle('getJoinPrompt', (id: string) => {
@@ -228,6 +245,8 @@ handle('importThemes', async () => {
   applyTitleBar()
   return n
 })
+handle('fetchA2aCard', (url: string, auth?: string) => fetchCard(url, auth))
+handle('resetA2aKey', () => team.updateSettings({ a2aKey: newA2aKey() }))
 handle('removeTheme', (id: string) => {
   themes.remove(id)
   applyTitleBar()
@@ -295,3 +314,7 @@ app.on('before-quit', () => {
   void gateway.stop()
   updater.stop()
 })
+
+function newA2aKey(): string {
+  return 'at_' + randomBytes(24).toString('base64url')
+}

@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- A2A agents: add a remote agent by its A2A URL (ADK, LangGraph, CrewAI, Gemini CLI's A2A server, ...). AgentsTeam reads its Agent Card, sends it tasks with SendMessage and follows them to the end, reporting progress; link checks read the card. A2A 1.0 and 0.3 are both supported.
+- The team as an A2A agent: the hub publishes an Agent Card at `/.well-known/agent-card.json` and accepts A2A tasks at `/a2a` (Bearer key, shown in Settings → Hub & network). Tasks go to the master, or to the agent named in `message.metadata.agent`; blocking and streaming sends, GetTask, CancelTask and ListTasks are supported.
+
+### Changed
+
+- Agents join over A2A: the join prompt has the agent download a small A2A client from the hub and loop on `wait`; no MCP setup or restart. Each item prints the exact command that answers it. The “A2A details” tab gives the agent's endpoint and token for agents that speak A2A themselves.
+- Integration version 4: agents still on curl or MCP get a one-time message asking them to switch to the A2A client. The old endpoints keep working meanwhile.
+
+### Fixed
+
+- A window that stops responding no longer stays frozen: after a few seconds AgentsTeam offers to reload it (agents and messages are kept) and notes the hang, with the last clicks before it, in `logs/hangs.log` in the data folder.
+
 ## [0.01.008] - 2026-12-12
 
 ### Fixed

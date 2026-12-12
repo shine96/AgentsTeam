@@ -64,7 +64,7 @@ export class Team extends EventEmitter {
     // Items a CLI agent was running when the app quit are retried.
     for (const it of this.items) {
       const agent = this.agent(it.to)
-      if (it.status === 'delivered' && agent?.kind === 'cli') it.status = 'queued'
+      if (it.status === 'delivered' && (agent?.kind === 'cli' || agent?.kind === 'a2a')) it.status = 'queued'
     }
   }
 
@@ -105,6 +105,8 @@ export class Team extends EventEmitter {
     const busy = this.items.some((i) => i.to === a.id && i.status === 'delivered' && isWork(i))
     if (busy) return 'working'
     if (a.kind === 'cli') return 'idle'
+    // An A2A agent is reachable unless its last check (Agent Card fetch) failed.
+    if (a.kind === 'a2a') return a.check?.status === 'failed' ? 'offline' : 'idle'
     return this.online(a) ? 'idle' : 'offline'
   }
 
@@ -158,6 +160,7 @@ export class Team extends EventEmitter {
     if (!name) throw new TeamError(t('err.nameEmpty'))
     if (this.agent(name)) throw new TeamError(t('err.agentExists', { name }))
     if (input.kind === 'cli' && !input.cli?.command.trim()) throw new TeamError(t('err.cliCommand'))
+    if (input.kind === 'a2a' && !validUrl(input.a2a?.url)) throw new TeamError(t('err.a2aUrl'))
     const a: Agent = {
       id: shortId(),
       name,
@@ -165,6 +168,7 @@ export class Team extends EventEmitter {
       description: input.description.trim(),
       token: token(),
       cli: input.kind === 'cli' ? input.cli : undefined,
+      a2a: input.kind === 'a2a' && input.a2a ? { url: input.a2a.url.trim(), auth: input.a2a.auth?.trim() || undefined, card: input.a2a.card } : undefined,
       createdAt: Date.now(),
       lastSeen: 0
     }
@@ -189,6 +193,16 @@ export class Team extends EventEmitter {
     }
     if (patch.description !== undefined) a.description = patch.description.trim()
     if (patch.cli && a.kind === 'cli') a.cli = patch.cli
+    if (patch.a2a && a.kind === 'a2a') {
+      if (!validUrl(patch.a2a.url)) throw new TeamError(t('err.a2aUrl'))
+      const moved = patch.a2a.url.trim() !== a.a2a?.url
+      a.a2a = {
+        url: patch.a2a.url.trim(),
+        auth: patch.a2a.auth?.trim() || undefined,
+        card: patch.a2a.card ?? (moved ? undefined : a.a2a?.card),
+        contextId: moved ? undefined : a.a2a?.contextId
+      }
+    }
     this.changed()
   }
 
@@ -240,8 +254,10 @@ export class Team extends EventEmitter {
    * (e.g. right after the app was updated and it reconnects).
    */
   noteClient(a: Agent, via: NonNullable<Agent['via']>, protocol: number): void {
-    // MCP and bridge clients get their tools from the hub: always current.
-    const v = via === 'mcp' || via === 'bridge' ? PROTOCOL_VERSION : protocol
+    // MCP and bridge clients are on integration 3 (MCP); agents now join over
+    // A2A (version 4), so those are asked once to switch.
+    // Anything talking A2A to the hub already uses the current integration.
+    const v = via === 'a2a' ? PROTOCOL_VERSION : via === 'mcp' || via === 'bridge' ? 3 : protocol
     if (a.protocol !== v || a.via !== via) {
       a.protocol = v
       a.via = via
@@ -355,7 +371,7 @@ export class Team extends EventEmitter {
   private unpicked(it: Item, now: number): boolean {
     const a = this.agent(it.to)
     if (!a || this.status(a) === 'working') return false
-    const since = a.kind === 'cli' ? it.createdAt : Math.max(it.createdAt, a.lastSeen)
+    const since = a.kind === 'prompt' ? Math.max(it.createdAt, a.lastSeen) : it.createdAt
     return now - since > PING_PICKUP_MS
   }
 
@@ -387,6 +403,22 @@ export class Team extends EventEmitter {
   }
 
   /** The user writes to an agent (normally the master). */
+  /** Remember what an A2A agent told us (its card, the conversation id). */
+  noteA2a(id: string, patch: Partial<NonNullable<Agent['a2a']>>): void {
+    const a = this.agent(id)
+    if (!a?.a2a) return
+    Object.assign(a.a2a, patch)
+    this.changed()
+  }
+
+  /** A message for an agent that arrived over A2A (the team as an A2A server). */
+  sendA2aMessage(to: string, content: string, contextId: string): Item {
+    const it = this.sendUserMessage(to, content)
+    it.a2a = { contextId }
+    this.changed()
+    return it
+  }
+
   sendUserMessage(to: string, content: string): Item {
     const a = this.agent(to)
     if (!a) throw new TeamError(t('err.agentNotFound'), 404)
@@ -561,4 +593,12 @@ export class Team extends EventEmitter {
 /** Items that count as work (not result notices or connectivity checks). */
 function isWork(i: Item): boolean {
   return i.type !== 'result' && i.type !== 'ping' && i.type !== 'upgrade'
+}
+
+function validUrl(u: string | undefined): boolean {
+  try {
+    return /^https?:$/.test(new URL((u ?? '').trim()).protocol)
+  } catch {
+    return false
+  }
 }

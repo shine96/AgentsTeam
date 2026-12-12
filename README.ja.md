@@ -42,7 +42,7 @@ Claude Code、Codex CLI、Gemini CLI、Cursor などのエージェントをひ�
 
 ## 機能
 
-- **プロンプトひとつで接続**：Claude Code、Codex CLI、Gemini CLI、Cursor など、MCP 対応の任意のエージェントをプロンプトひとつで接続。`agentsteam` MCP サーバー経由で WebSocket 接続します。
+- **プロンプトひとつで接続**：Claude Code、Codex CLI、Gemini CLI、Cursor など、コマンドを実行できる任意のエージェントをプロンプトひとつで接続。接続は [A2A プロトコル](https://a2a-protocol.org) に統一され、リモートの A2A エージェント（ADK、LangGraph、CrewAI など）も URL で追加でき、チーム自体も A2A エージェントとして公開されます。
 - **CLI ホスティング**：Claude Code・Codex CLI・Gemini CLI のプリセットに加え、作業ディレクトリとタイムアウトを設定できるカスタムコマンドに対応。
 - **マスター / サブのレイアウト**：上にマスター、下にサブエージェント。オンライン・待機中・作業中の状態をリアルタイムに表示。
 - **自動委任ループ**：マスターがサブタスクを並列に委任し、結果は自動でマスターに戻ってからあなたに回答されます。

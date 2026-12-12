@@ -3,7 +3,7 @@ import type { Lang, LangSetting } from './i18n'
 // Shared types between the Electron main process and the renderer.
 
 /** How an agent is connected to AgentsTeam. */
-export type AgentKind = 'prompt' | 'cli'
+export type AgentKind = 'prompt' | 'cli' | 'a2a'
 
 export type AgentStatus = 'offline' | 'idle' | 'working'
 
@@ -18,6 +18,29 @@ export interface CliConfig {
   timeoutSec: number
 }
 
+/** A remote agent's A2A Agent Card, as much of it as AgentsTeam uses. */
+export interface A2aCard {
+  name: string
+  description: string
+  /** JSON-RPC endpoint. */
+  endpoint: string
+  /** A2A protocol version spoken with it. */
+  version: '1.0' | '0.3'
+  streaming: boolean
+  skills: { name: string; description: string }[]
+}
+
+/** How AgentsTeam reaches an A2A agent. */
+export interface A2aConfig {
+  /** The agent's base URL or the URL of its Agent Card. */
+  url: string
+  /** Optional credential, sent as `Authorization: Bearer <auth>` (or as given). */
+  auth?: string
+  card?: A2aCard
+  /** Conversation the agent keeps with the team (A2A contextId). */
+  contextId?: string
+}
+
 export interface Agent {
   id: string
   name: string
@@ -27,6 +50,7 @@ export interface Agent {
   /** Secret token used by prompt agents to authenticate against the hub. */
   token: string
   cli?: CliConfig
+  a2a?: A2aConfig
   createdAt: number
   /** Last time a prompt agent talked to the hub. */
   lastSeen: number
@@ -35,7 +59,7 @@ export interface Agent {
   /** Integration version the agent last used (1 = before versioning). */
   protocol?: number
   /** How it connects: the curl loop, MCP over HTTP, or the stdio bridge. */
-  via?: 'http' | 'mcp' | 'bridge'
+  via?: 'http' | 'mcp' | 'bridge' | 'a2a'
   /** Upgrade instructions sent after the integration changed. */
   upgrade?: { protocol: number; status: 'sent' | 'done' | 'failed'; at: number; reply?: string }
 }
@@ -75,7 +99,7 @@ export interface AgentCheck {
  * on an older version are sent the new instructions. MCP and bridge clients
  * get their tools from the hub and are always current.
  */
-export const PROTOCOL_VERSION = 3
+export const PROTOCOL_VERSION = 4
 
 /** `ping` is a connectivity check; `upgrade` carries new join instructions. */
 export type ItemType = 'user_message' | 'task' | 'result' | 'ping' | 'upgrade'
@@ -97,6 +121,8 @@ export interface Item {
   reply?: string
   /** Progress notes reported while working. */
   progress: { at: number; text: string }[]
+  /** Set when the item came in over A2A (AgentsTeam as an A2A server). */
+  a2a?: { contextId: string }
   createdAt: number
   updatedAt: number
 }
@@ -112,6 +138,10 @@ export interface Settings {
   autoUpdate: boolean
   /** Color theme; 'system' follows the OS light/dark setting. */
   theme: ThemeSetting
+  /** Accept A2A tasks for the team at /a2a. */
+  a2aEnabled: boolean
+  /** Bearer key A2A clients must send. */
+  a2aKey: string
 }
 
 /** Built-in themes. Theme plugins add more, identified by their id. */
@@ -237,6 +267,7 @@ export interface NewAgentInput {
   kind: AgentKind
   description: string
   cli?: CliConfig
+  a2a?: A2aConfig
 }
 
 export interface Api {
@@ -275,8 +306,8 @@ export interface Api {
   openReleases(): Promise<void>
   /** Send the current join instructions to an agent on an old integration. */
   sendUpgrade(id: string): Promise<void>
-  /** Bridge connector setup for an agent: download command and MCP config. */
-  getBridgeSetup(id: string): Promise<{ claude: string; codex: string; config: string }>
+  /** A2A details of a team member: its endpoint, token and an example call. */
+  getA2aSetup(id: string): Promise<{ endpoint: string; token: string; example: string }>
   /** Send a connectivity check message to an agent. */
   verifyAgent(id: string): Promise<void>
   /** Register HTML for the sandboxed preview frame; returns its id. */
@@ -286,4 +317,10 @@ export interface Api {
   /** Pick a theme plugin folder (or a folder of them) to install. */
   importThemes(): Promise<number>
   removeTheme(id: string): Promise<void>
+  /** Fetch and read a remote agent's A2A Agent Card. */
+  fetchA2aCard(url: string, auth?: string): Promise<A2aCard>
+  /** Make a new A2A key for the team endpoint (the old one stops working). */
+  resetA2aKey(): Promise<void>
+  /** Note a UI action, kept briefly so a hang report says what led to it. */
+  breadcrumb(text: string): void
 }

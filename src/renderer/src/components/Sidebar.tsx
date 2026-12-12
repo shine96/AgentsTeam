@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Blocks, Crown, LayoutGrid, Link2, Plus, Settings, Terminal, Trash2 } from 'lucide-react'
+import { Blocks, Crown, Globe, LayoutGrid, Link2, Plus, Settings, Terminal, Trash2 } from 'lucide-react'
 import type { AgentView, AppState, Item } from '@shared/types'
 import { useT } from '../i18n'
 import { Avatar, CheckBadge, cx, Dots, Logo, StatusDot } from '../ui'
@@ -167,8 +167,8 @@ function AgentMeta({ agent, current }: { agent: AgentView; current?: Item }): Re
       <StatusDot status={agent.status} />
       <span>{t(`status.${agent.status}`)}</span>
       <span className="opacity-40">/</span>
-      {agent.kind === 'cli' ? <Terminal size={11} /> : <Link2 size={11} />}
-      <span>{t(agent.kind === 'cli' ? 'kind.cli' : 'kind.prompt')}</span>
+      {agent.kind === 'cli' ? <Terminal size={11} /> : agent.kind === 'a2a' ? <Globe size={11} /> : <Link2 size={11} />}
+      <span>{t(agent.kind === 'cli' ? 'kind.cli' : agent.kind === 'a2a' ? 'kind.a2a' : 'kind.prompt')}</span>
       <CheckBadge agent={agent} />
     </div>
   )
