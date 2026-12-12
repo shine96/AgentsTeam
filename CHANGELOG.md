@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.008] - 2026-12-12
+
 ### Fixed
 
 - Messages stayed queued forever after an agent answered a link check wrongly: every request sent it a new check, which jumped ahead of the messages. Checks are now only resent on a real reconnect or on the retry schedule.
@@ -127,7 +129,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...HEAD
+[0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008
 [0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
 [0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
 [0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005

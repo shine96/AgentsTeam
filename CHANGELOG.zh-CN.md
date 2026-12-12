@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.008] - 2026-12-12
+
 ### 修复
 
 - Agent 对通讯验证回复错误后，消息会一直排队：它的每次请求都会触发新的验证，并排到消息前面。现在只在真正重连或按重试计划时才重新验证。
@@ -127,7 +129,8 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...HEAD
+[0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008
 [0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
 [0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
 [0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005

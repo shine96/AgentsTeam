@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.008] - 2026-12-12
+
 ### 修正
 
 - 通信確認に誤って応答したエージェントでメッセージが待機中のままになる問題：リクエストのたびに新しい確認が送られ、メッセージより先に配信されていました。再確認は実際の再接続時と再試行スケジュールでのみ行います。
@@ -127,7 +129,8 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...HEAD
+[0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008
 [0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
 [0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
 [0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
