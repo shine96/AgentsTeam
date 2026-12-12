@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Windows and Linux: the white native title bar is gone; the window buttons now sit on a dark strip that matches the app.
+- Section labels (master node, sub agents, command center…) use a bundled rounded font (Nunito) at a larger size.
+
+### Fixed
+
+- Blurry Chinese and Japanese text on Windows in labels and monospace text: font stacks now fall back to Microsoft YaHei UI / Yu Gothic UI instead of SimSun.
+
 ## [0.01.002] - 2026-12-12
 
 ### Added

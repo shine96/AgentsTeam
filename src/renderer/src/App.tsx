@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import type { AgentView, AppState } from '@shared/types'
 import { ChatView } from './components/ChatView'
 import { AgentDialog, PromptDialog, SettingsDialog } from './components/Dialogs'
-import { Sidebar, type Selection } from './components/Sidebar'
+import { isMac, Sidebar, type Selection } from './components/Sidebar'
 import { ResourcesView } from './components/ResourcesView'
 import { TaskBoard } from './components/TaskBoard'
 import { UpdateBanner } from './components/UpdateBanner'
@@ -51,6 +51,9 @@ export default function App(): ReactNode {
         onSettings={() => setDialog({ kind: 'settings' })}
       />
       <div className="flex min-w-0 flex-1 flex-col">
+      {/* Windows/Linux: room for the native window buttons drawn over the
+          top-right corner (titleBarOverlay); doubles as the drag area. */}
+      {!isMac() && <div className="drag h-9 shrink-0 border-b border-line/60 bg-bg" />}
       <UpdateBanner update={state.update} />
       <div className="flex min-h-0 flex-1">
       {sel?.kind === 'board' ? (

@@ -40,7 +40,7 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
           <div className="text-[15px] font-semibold tracking-tight">
             Agents<span className="text-neon">Team</span>
           </div>
-          <div className="hud !text-[9px] !tracking-[0.18em]">
+          <div className="hud !text-[10.5px] !tracking-[0.1em]">
             {t('side.online', { online, total: state.agents.length })}
             {busy ? ` · ${t('side.active', { n: busy })}` : ''}
           </div>

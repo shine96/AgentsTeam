@@ -26,6 +26,7 @@
     "version:major": "node scripts/version.cjs bump major"
   },
   "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "electron-updater": "^6.8.11",
     "zod": "^4.6.7"

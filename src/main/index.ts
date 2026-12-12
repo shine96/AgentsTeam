@@ -86,7 +86,14 @@ function createWindow(): void {
     show: false,
     backgroundColor: '#05070d',
     title: 'AgentsTeam',
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    // macOS: traffic lights over the sidebar. Windows/Linux: no white native
+    // title bar; the window buttons are drawn over the dark UI instead.
+    ...(process.platform === 'darwin'
+      ? { titleBarStyle: 'hiddenInset' as const }
+      : {
+          titleBarStyle: 'hidden' as const,
+          titleBarOverlay: { color: '#05070d', symbolColor: '#9fb0cc', height: 36 }
+        }),
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
