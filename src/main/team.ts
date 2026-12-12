@@ -15,6 +15,8 @@ import type { Store } from './store'
 
 /** A prompt agent counts as online if it polled the hub within this window. */
 const ONLINE_WINDOW_MS = 90_000
+/** Replies of placeholder processes that hold an agent's place without working. */
+const PLACEHOLDER = /^\s*PLACEHOLDER\b|\bno task was executed\b|\bheartbeat process\b|\bkept online by\b/i
 /** Text of hub messages, so a master cannot forward them as tasks. */
 const HUB_MESSAGE = /Connectivity check from the AgentsTeam hub|AgentsTeam was updated and the way agents connect|\bPONG [0-9A-F]{6}\b/i
 /** Upgrade instructions count as unanswered after this. */
@@ -111,6 +113,8 @@ export class Team extends EventEmitter {
    * talked to the hub recently (between two polls it is busy handling an item).
    */
   private online(a: Agent): boolean {
+    // A connection that answers checks wrongly is not the agent itself.
+    if (a.check?.wrongReply) return false
     return (this.conns.get(a.id) ?? 0) > 0 || Date.now() - a.lastSeen < ONLINE_WINDOW_MS
   }
 
@@ -274,7 +278,14 @@ export class Team extends EventEmitter {
     )
     if (open) return null
     const code = randomBytes(3).toString('hex').toUpperCase()
-    a.check = { status: 'pending', at: Date.now(), code, attempt: fresh ? 0 : (a.check?.attempt ?? 0) }
+    a.check = {
+      status: 'pending',
+      at: Date.now(),
+      code,
+      attempt: fresh ? 0 : (a.check?.attempt ?? 0),
+      // Stays offline until a check passes, not just until one is sent.
+      wrongReply: a.check?.wrongReply
+    }
     return this.create(
       'ping',
       'hub',
@@ -295,7 +306,8 @@ export class Team extends EventEmitter {
       ms: it.status === 'delivered' ? now - it.updatedAt : undefined,
       error: ok ? undefined : error,
       attempt,
-      retryAt: ok ? undefined : now + Math.min(RETRY_BASE_MS * 2 ** (attempt - 1), RETRY_MAX_MS)
+      retryAt: ok ? undefined : now + Math.min(RETRY_BASE_MS * 2 ** (attempt - 1), RETRY_MAX_MS),
+      wrongReply: ok ? undefined : a.check.wrongReply
     }
   }
 
@@ -480,8 +492,15 @@ export class Team extends EventEmitter {
       const code = this.agent(agentId)?.check?.code ?? ''
       const ok = text.toUpperCase().includes(`PONG ${code}`)
       this.settleCheck(it, ok, ok ? undefined : t('check.badReply', { reply: text.trim().slice(0, 200) }))
+      const a = this.agent(agentId)
+      if (!ok && a?.check) a.check.wrongReply = true
     }
     if (it.type === 'upgrade') this.settleUpgrade(it, 'done', text)
+    // A stand-in that did no work must not close the task as done.
+    if ((it.type === 'task' || it.type === 'user_message') && PLACEHOLDER.test(text)) {
+      this.finish(it, 'failed', t('reason.placeholder', { reply: text.trim().slice(0, 300) }))
+      return it
+    }
     this.finish(it, 'done', text)
     return it
   }

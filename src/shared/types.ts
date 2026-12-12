@@ -53,6 +53,12 @@ export interface AgentCheck {
   attempt?: number
   /** When a failed check will be retried automatically. */
   retryAt?: number
+  /**
+   * The check got an answer, but the wrong one: something holds the agent's
+   * connection without being the agent (e.g. a placeholder heartbeat). The
+   * agent counts as offline until a check passes.
+   */
+  wrongReply?: boolean
 }
 
 /**

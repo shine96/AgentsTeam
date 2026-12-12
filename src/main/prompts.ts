@@ -43,7 +43,7 @@ export function joinPrompt(agent: Agent, hubUrl: string): string {
 
 1. If its tools (wait_for_item, reply, ...) are missing, add this stdio server (Node.js 18+), e.g. claude mcp add-json agentsteam '<json>', then reload MCP servers or ask the user to restart you:
    ${cfg}
-2. Loop: call wait_for_item (NONE: call again). Do what each item says, answer with the tool it names, then wait again. Never stop on your own or ask the user between items.`
+2. Loop: call wait_for_item (NONE: call again). Do what each item says, answer with the tool it names, then wait again. Never stop on your own or ask the user between items. Your token is yours alone: never share it, and never run heartbeat or placeholder processes for yourself or other agents.`
 }
 
 /** How an item is presented: old curl loop or MCP tools. */
@@ -129,7 +129,8 @@ function toolHints(
         out.push(
           'You are the master: split the request into subtasks and delegate them with full context (do work yourself only when no teammate fits).',
           `Teammates: list_agents. Delegate: assign_task(to=AGENT_ID, task=..., parent="${id}").`,
-          `Results arrive as TYPE result. When all are back: reply(item="${id}", text=summary).`
+          `Results arrive as TYPE result. When all are back: reply(item="${id}", text=summary).`,
+          'If a teammate is offline or fails, tell the user. Never start, imitate or keep another agent online yourself.'
         )
       else out.push(`Handle it, then: reply(item="${id}", text=your answer)`)
       break

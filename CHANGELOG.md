@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Placeholder processes no longer pass as agents: an agent that answers a link check wrongly (e.g. a heartbeat another agent started to keep it “online”) is shown offline until a check passes, even while something holds its connection. A task answered with a placeholder (“no task was executed”) is marked failed, not done, and the master is told. Join prompts and master instructions now forbid sharing tokens and starting or imitating other agents.
+
 ## [0.01.006] - 2026-12-12
 
 ### Changed
