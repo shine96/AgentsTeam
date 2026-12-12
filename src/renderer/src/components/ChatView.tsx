@@ -1,0 +1,282 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowUp, ChevronDown, ChevronRight, Copy, Crown, Pencil, Square, Trash2 } from 'lucide-react'
+import type { AgentView, AppState, Item } from '@shared/types'
+import { Avatar, Button, cx, ItemBadge, STATUS_LABEL, StatusDot, timeAgo } from '../ui'
+
+interface Props {
+  state: AppState
+  agent: AgentView
+  onShowPrompt: () => void
+  onEdit: () => void
+}
+
+export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNode {
+  const items = state.items.filter(
+    (i) => i.to === agent.id && (i.type === 'user_message' || i.type === 'task')
+  )
+  const byId = new Map(state.agents.map((a) => [a.id, a]))
+  const scroller = useRef<HTMLDivElement>(null)
+  const last = items[items.length - 1]
+  const lastKey = last ? `${last.id}:${last.status}:${last.progress.length}` : ''
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })
+  }, [lastKey, agent.id])
+
+  const remove = async (): Promise<void> => {
+    if (confirm(`确定移除 ${agent.name}？它未完成的任务会被取消。`)) await window.api.removeAgent(agent.id)
+  }
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <header className="drag flex items-center gap-3 border-b border-line/80 bg-bg/40 px-6 py-3.5 backdrop-blur">
+        <Avatar agent={agent} size={36} working={agent.status === 'working'} offline={agent.status === 'offline'} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="truncate font-semibold">{agent.name}</span>
+            {agent.isMaster && (
+              <span className="flex items-center gap-1 rounded border border-warn/30 bg-warn/10 px-1.5 py-px font-mono text-[10.5px] text-warn">
+                <Crown size={11} /> 主 Agent
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-muted">
+            <StatusDot status={agent.status} />
+            {STATUS_LABEL[agent.status]}
+            {agent.description && <span className="truncate">· {agent.description}</span>}
+          </div>
+        </div>
+        <div className="no-drag flex items-center gap-1">
+          {!agent.isMaster && (
+            <Button onClick={() => void window.api.setMaster(agent.id)}>
+              <Crown size={15} /> 设为主 Agent
+            </Button>
+          )}
+          {agent.kind === 'prompt' && (
+            <Button onClick={onShowPrompt}>
+              <Copy size={15} /> 接入提示词
+            </Button>
+          )}
+          <Button onClick={onEdit} title="编辑">
+            <Pencil size={15} />
+          </Button>
+          <Button variant="danger" onClick={() => void remove()} title="移除">
+            <Trash2 size={15} />
+          </Button>
+        </div>
+      </header>
+
+      <div ref={scroller} className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-3xl px-6 py-6">
+          {agent.kind === 'prompt' && agent.lastSeen === 0 && <JoinHint agent={agent} onShow={onShowPrompt} />}
+          {!items.length && (
+            <div className="mt-16 text-center text-sm text-muted">
+              {agent.isMaster
+                ? '把需求告诉主 Agent，它会拆分任务并分派给子 Agent，再汇总结果给你。'
+                : '直接给这个子 Agent 发消息，或者让主 Agent 给它分派任务。'}
+            </div>
+          )}
+          {items.map((it) => (
+            <Exchange key={it.id} item={it} agent={agent} state={state} byId={byId} />
+          ))}
+        </div>
+      </div>
+
+      <Composer agent={agent} />
+    </div>
+  )
+}
+
+function JoinHint({ agent, onShow }: { agent: AgentView; onShow: () => void }): ReactNode {
+  return (
+    <div className="glass neon-border scanline mb-6 rounded-xl p-4 text-sm">
+      <div className="hud mb-1">// awaiting uplink</div>
+      <div className="font-medium">等待 {agent.name} 接入</div>
+      <div className="mt-1 text-muted">
+        复制接入提示词，粘贴到 Claude Code、Codex CLI、Gemini CLI、Cursor 等 Agent 客户端里发送。对方连上 Hub 后这里会显示为在线。
+      </div>
+      <Button variant="primary" className="mt-3" onClick={onShow}>
+        <Copy size={14} /> 获取接入提示词
+      </Button>
+    </div>
+  )
+}
+
+function Exchange({
+  item,
+  agent,
+  state,
+  byId
+}: {
+  item: Item
+  agent: AgentView
+  state: AppState
+  byId: Map<string, AgentView>
+}): ReactNode {
+  const sender = item.from === 'user' ? null : byId.get(item.from)
+  const subtasks = state.items.filter((i) => i.type === 'task' && i.parentId === item.id)
+  const active = item.status === 'queued' || item.status === 'delivered'
+
+  return (
+    <div className="rise mb-7">
+      {/* Incoming: from the user (right) or a task from another agent (card) */}
+      {item.from === 'user' ? (
+        <div className="flex justify-end">
+          <div className="selectable max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm border border-accent/20 bg-gradient-to-br from-accent/[0.14] to-accent-2/[0.10] px-4 py-2.5 text-[14px] leading-relaxed shadow-[0_8px_30px_-14px_rgba(34,211,238,.5)]">
+            {item.content}
+          </div>
+        </div>
+      ) : (
+        <div className="glass rounded-xl p-3.5">
+          <div className="mb-1.5 flex items-center gap-2 text-xs text-muted">
+            {sender && <Avatar agent={sender} size={18} />}
+            <span>来自 {sender?.name ?? item.from} 的任务</span>
+            <span>· {timeAgo(item.createdAt)}</span>
+          </div>
+          <div className="selectable whitespace-pre-wrap text-[14px] leading-relaxed">{item.content}</div>
+        </div>
+      )}
+
+      {/* The agent's side */}
+      <div className="mt-3 flex gap-3">
+        <Avatar agent={agent} size={26} />
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex items-center gap-2 text-xs text-muted">
+            <span className="text-fg/80">{agent.name}</span>
+            <ItemBadge status={item.status} />
+            {active && (
+              <button
+                onClick={() => void window.api.cancelItem(item.id)}
+                className="flex items-center gap-1 hover:text-bad cursor-pointer"
+              >
+                <Square size={10} /> 取消
+              </button>
+            )}
+          </div>
+
+          {item.progress.map((p, i) => (
+            <div key={i} className="selectable mb-1 whitespace-pre-wrap border-l-2 border-accent/30 pl-3 text-[13px] text-muted">
+              {p.text}
+            </div>
+          ))}
+
+          {subtasks.length > 0 && (
+            <div className="my-2 space-y-1.5">
+              {subtasks.map((t) => (
+                <SubtaskRow key={t.id} task={t} agent={byId.get(t.to)} />
+              ))}
+            </div>
+          )}
+
+          {item.reply ? (
+            <div
+              className={cx(
+                'selectable whitespace-pre-wrap text-[14px] leading-relaxed',
+                item.status === 'failed' && 'text-bad',
+                item.status === 'cancelled' && 'text-muted'
+              )}
+            >
+              {item.reply}
+            </div>
+          ) : (
+            active && (
+              <div className="text-sm text-muted">
+                <span className="pulse font-mono text-[12.5px] text-accent/80">
+                  {item.status === 'queued'
+                    ? agent.status === 'offline'
+                      ? '排队中，等待 Agent 上线…'
+                      : '排队中…'
+                    : subtasks.some((t) => t.status === 'queued' || t.status === 'delivered')
+                      ? '等待子 Agent 汇报…'
+                      : '处理中…'}
+                </span>
+              </div>
+            )
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SubtaskRow({ task, agent }: { task: Item; agent?: AgentView }): ReactNode {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className={cx('glass rounded-lg', task.status === 'delivered' && 'row-working')}>
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] cursor-pointer"
+      >
+        {open ? <ChevronDown size={14} className="text-muted" /> : <ChevronRight size={14} className="text-muted" />}
+        {agent && <Avatar agent={agent} size={18} working={task.status === 'delivered'} />}
+        <span className="shrink-0 text-fg/90">{agent?.name ?? task.to}</span>
+        <span className="min-w-0 flex-1 truncate text-muted">{task.content}</span>
+        <ItemBadge status={task.status} />
+      </button>
+      {open && (
+        <div className="selectable space-y-2 border-t border-line px-3 py-2.5 text-[13px]">
+          <div className="whitespace-pre-wrap text-muted">{task.content}</div>
+          {task.progress.map((p, i) => (
+            <div key={i} className="whitespace-pre-wrap border-l-2 border-line pl-2 text-muted">
+              {p.text}
+            </div>
+          ))}
+          {task.reply && <div className="whitespace-pre-wrap">{task.reply}</div>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Composer({ agent }: { agent: AgentView }): ReactNode {
+  const [text, setText] = useState('')
+  const [err, setErr] = useState('')
+  const ref = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => ref.current?.focus(), [agent.id])
+
+  const send = async (): Promise<void> => {
+    const t = text.trim()
+    if (!t) return
+    try {
+      await window.api.sendMessage(agent.id, t)
+      setText('')
+      setErr('')
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  return (
+    <div className="px-6 pb-5">
+      <div className="mx-auto max-w-3xl">
+        <div className="glass-strong neon-border flex items-end gap-2 rounded-2xl px-4 py-3 transition focus-within:shadow-[0_0_0_3px_rgba(34,211,238,.10),0_10px_40px_-12px_rgba(34,211,238,.45)]">
+          <textarea
+            ref={ref}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                void send()
+              }
+            }}
+            rows={Math.min(8, Math.max(1, text.split('\n').length))}
+            placeholder={agent.isMaster ? `告诉主 Agent ${agent.name} 你想完成什么…` : `给 ${agent.name} 发消息…`}
+            className="max-h-60 flex-1 resize-none bg-transparent text-[14px] leading-6 outline-none placeholder:text-slate-600"
+          />
+          <button
+            onClick={() => void send()}
+            disabled={!text.trim()}
+            className="btn-neon grid size-8 shrink-0 place-items-center rounded-full transition disabled:opacity-30 cursor-pointer"
+          >
+            <ArrowUp size={16} />
+          </button>
+        </div>
+        <div className="mt-1.5 px-1 font-mono text-[10.5px] text-muted">
+          {err ? <span className="text-bad">{err}</span> : 'Enter 发送 · Shift+Enter 换行'}
+        </div>
+      </div>
+    </div>
+  )
+}

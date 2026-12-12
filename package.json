@@ -1,0 +1,48 @@
+{
+  "name": "agentsteam",
+  "productName": "AgentsTeam",
+  "version": "0.1.0",
+  "description": "Multi-agent collaboration desktop client: one prompt to bring any agent into your team.",
+  "license": "Apache-2.0",
+  "author": "shine96",
+  "homepage": "https://github.com/shine96/AgentsTeam",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shine96/AgentsTeam.git"
+  },
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "dist": "electron-vite build && electron-builder --config electron-builder.config.cjs",
+    "dist:mac": "electron-vite build && electron-builder --config electron-builder.config.cjs --mac",
+    "dist:win": "electron-vite build && electron-builder --config electron-builder.config.cjs --win",
+    "dist:linux": "electron-vite build && electron-builder --config electron-builder.config.cjs --linux",
+    "version:show": "node scripts/version.cjs display",
+    "version:patch": "node scripts/version.cjs bump patch",
+    "version:minor": "node scripts/version.cjs bump minor",
+    "version:major": "node scripts/version.cjs bump major"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "lucide-react": "^1.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.2"
+  }
+}

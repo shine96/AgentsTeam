@@ -1,0 +1,30 @@
+# Changelog
+
+**English** · [简体中文](CHANGELOG.zh-CN.md) · [日本語](CHANGELOG.ja.md)
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions are numbered `x.xx.xxx` (major · minor · patch, e.g. `0.01.000`).
+
+## [Unreleased]
+
+## [0.01.000] - 2026-12-12
+
+### Added
+
+- Desktop client for Windows, macOS and Linux (Electron + React + TypeScript).
+- Sidebar with the master agent on top and sub agents below, showing online / working status.
+- Join prompt: one prompt that connects any agent client able to run `curl` to the hub.
+- CLI hosting with presets for Claude Code, Codex CLI, Gemini CLI and custom commands.
+- Set any connected agent as master; the master delegates tasks and results are reported back automatically.
+- Managed master loop for hosted CLI agents (JSON plan, up to 3 review rounds).
+- Built-in hub on `127.0.0.1:7788`: plain-text long-poll REST API and an MCP endpoint.
+- Task board, progress notes, task cancellation and optional LAN mode.
+- Skill library (SKILL.md format): create, edit, import folders, enable/disable; skills are listed with every task so agents load them automatically.
+- MCP gateway: connect stdio or HTTP MCP servers and relay their tools to all agents (`/api/tools`, `/mcp`).
+- Hosted Claude Code joins AgentsTeam's MCP endpoint automatically (`{mcp_config}` / `{mcp_url}` placeholders).
+- Futuristic interface (glass panels, neon accents, hexagon avatars) and a new app icon.
+- Release workflow that builds macOS, Windows and Linux installers and publishes them to GitHub Releases; `x.xx.xxx` version format.
+- README and CHANGELOG in English, Simplified Chinese and Japanese.
+- Apache License 2.0.
+
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...HEAD
+[0.01.000]: https://github.com/shine96/AgentsTeam/releases/tag/v0.01.000
