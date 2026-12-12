@@ -70,7 +70,7 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
               <Crown size={15} /> <span className="hidden @4xl:inline">{t('chat.makeMaster')}</span>
             </Button>
           )}
-          {agent.kind === 'prompt' && (agent.protocol ?? 1) < PROTOCOL_VERSION && agent.lastSeen > 0 && (
+          {agent.kind === 'prompt' && agent.via === 'acp' && (agent.protocol ?? 1) < PROTOCOL_VERSION && agent.lastSeen > 0 && (
             <Button
               onClick={() => void window.api.sendUpgrade(agent.id)}
               disabled={agent.upgrade?.status === 'sent' && agent.upgrade.protocol === PROTOCOL_VERSION}

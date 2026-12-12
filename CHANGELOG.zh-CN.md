@@ -6,6 +6,11 @@
 
 ## [未发布]
 
+### 变更
+
+- Agent 统一通过 ACP 协议（Agent Client Protocol）接入，底层用 socket.io 实时通讯，复制提示词给 Agent 就能接入。AgentsTeam 是 ACP 客户端，每个 Agent 是 ACP Agent：任务以 `session/prompt` 下发，进度和答复通过 `session/update` 返回。本身支持 ACP 的 Agent 可以直接连接（见接入提示词里的“ACP 详情”）。接入版本为 6。
+- 删除了原有的接入方式（curl、MCP、桥接和 A2A 客户端）。还在用旧方式的 Agent 会收到新的接入说明。按地址添加远程 A2A Agent、CLI 托管和团队自身的 A2A 端点保持不变。
+
 ## [0.01.011] - 2026-12-12
 
 ### 修复

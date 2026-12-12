@@ -11,7 +11,7 @@ import { guardHangs } from './hang-guard'
 import { Hub } from './hub'
 import { currentLang, setLanguage, t } from './i18n'
 import { McpGateway } from './mcp-gateway'
-import { a2aSetup, joinPrompt, upgradePrompt } from './prompts'
+import { acpSetup, joinPrompt, upgradePrompt } from './prompts'
 import { SkillLibrary } from './skills'
 import { ThemeLibrary } from './themes'
 import { Store } from './store'
@@ -206,10 +206,10 @@ handle('sendMessage', (to: string, content: string) => void team.sendUserMessage
 handle('cancelItem', (id: string) => team.cancel(id))
 handle('verifyAgent', (id: string) => void team.verify(id))
 handle('sendUpgrade', (id: string) => void team.sendUpgrade(id))
-handle('getA2aSetup', (id: string) => {
+handle('getAcpSetup', (id: string) => {
   const a = team.agent(id)
   if (!a) throw new Error(t('err.agentNotFound'))
-  return a2aSetup(a, hub.url)
+  return acpSetup(a, hub.url)
 })
 handle('clearHistory', () => team.clearHistory())
 handle('getJoinPrompt', (id: string) => {

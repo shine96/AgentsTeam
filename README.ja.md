@@ -42,7 +42,7 @@ Claude Code、Codex CLI、Gemini CLI、Cursor などのエージェントをひ�
 
 ## 機能
 
-- **プロンプトひとつで接続**：Claude Code、Codex CLI、Gemini CLI、Cursor など、コマンドを実行できる任意のエージェントをプロンプトひとつで接続。接続は [A2A プロトコル](https://a2a-protocol.org) に統一され、リモートの A2A エージェント（ADK、LangGraph、CrewAI など）も URL で追加でき、チーム自体も A2A エージェントとして公開されます。
+- **プロンプトひとつで接続**：Claude Code、Codex CLI、Gemini CLI、Cursor など、コマンドを実行できる任意のエージェントをプロンプトひとつで接続。接続は [ACP](https://agentclientprotocol.com)（Agent Client Protocol）に統一され、socket.io でリアルタイムに通信するので、プロンプトを貼るだけで接続できます。リモートの [A2A](https://a2a-protocol.org) エージェント（ADK、LangGraph、CrewAI など）も URL で追加でき、チーム自体も A2A エージェントとして公開されます。
 - **CLI ホスティング**：Claude Code・Codex CLI・Gemini CLI のプリセットに加え、作業ディレクトリとタイムアウトを設定できるカスタムコマンドに対応。
 - **マスター / サブのレイアウト**：上にマスター、下にサブエージェント。オンライン・待機中・作業中の状態をリアルタイムに表示。
 - **自動委任ループ**：マスターがサブタスクを並列に委任し、結果は自動でマスターに戻ってからあなたに回答されます。
@@ -76,11 +76,13 @@ AgentsTeam/
 │   │   ├── index.ts                    # アプリのエントリー、ウィンドウ、IPC
 │   │   ├── team.ts                     # オーケストレーション：エージェント、受信箱、委任
 │   │   ├── hub.ts                      # エージェントが接続するローカル Hub
+│   │   ├── acp-hub.ts                  # 接続エージェント向けの socket.io 上の ACP
 │   │   ├── cli-runner.ts               # CLI ホスティングの実行
 │   │   ├── prompts.ts                  # 参加用プロンプトとエージェント向けプロンプト
 │   │   ├── skills.ts                   # スキルライブラリ（SKILL.md）
 │   │   ├── mcp-gateway.ts              # MCP サービスに接続してツールを中継
 │   │   └── store.ts                    # ローカルデータファイル
+│   ├── acp-client/                     # エージェントがダウンロードする ACP クライアント（バンドル）
 │   ├── preload/                        # メインと UI の安全なブリッジ
 │   ├── renderer/                       # React UI
 │   └── shared/                         # メインと UI で共有する型
@@ -96,7 +98,7 @@ AgentsTeam/
 
 > インストーラーはまだコード署名されていません。macOS では初回のみアプリを右クリックして「開く」を選び、Windows で SmartScreen が表示された場合は「実行」を選んでください。
 
-**ソースからビルド**（Node.js 22 以上）：
+**ソースからビルド**（Node.js 24 以上）：
 
 ```bash
 git clone git@github.com:shine96/AgentsTeam.git

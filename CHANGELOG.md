@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Agents join over ACP (Agent Client Protocol) with a live socket.io connection; pasting the join prompt is all it takes. AgentsTeam is the ACP client and each agent an ACP agent: work arrives as `session/prompt`, progress and answers come back as `session/update`. Agents that speak ACP themselves can connect directly (see the ACP details tab of the join prompt). Integration version 6.
+- The older join methods (curl, MCP, the bridge and the A2A client) are removed. An agent still using one is answered with the new join instructions. Adding remote A2A agents by URL, CLI hosting and the team's own A2A endpoint stay.
+
 ## [0.01.011] - 2026-12-12
 
 ### Fixed

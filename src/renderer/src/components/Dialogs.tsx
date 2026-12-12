@@ -341,14 +341,14 @@ function KindCard(p: { active: boolean; onClick: () => void; icon: ReactNode; ti
 
 export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: () => void }): ReactNode {
   const t = useT()
-  const [tab, setTab] = useState<'prompt' | 'a2a'>('prompt')
+  const [tab, setTab] = useState<'prompt' | 'acp'>('prompt')
   const [prompt, setPrompt] = useState('')
-  const [setup, setSetup] = useState<{ endpoint: string; token: string; example: string } | null>(null)
+  const [setup, setSetup] = useState<{ url: string; namespace: string; token: string; client: string } | null>(null)
   const [copied, setCopied] = useState('')
 
   useEffect(() => {
     void window.api.getJoinPrompt(agent.id).then(setPrompt)
-    void window.api.getA2aSetup(agent.id).then(setSetup)
+    void window.api.getAcpSetup(agent.id).then(setSetup)
   }, [agent.id])
 
   const copy = async (key: string, text: string): Promise<void> => {
@@ -377,7 +377,7 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
   return (
     <Modal title={t('prompt.title', { name: agent.name })} onClose={onClose} width={720}>
       <div className="mb-3 flex gap-1 rounded-lg border border-line p-1 text-sm">
-        {(['prompt', 'a2a'] as const).map((k) => (
+        {(['prompt', 'acp'] as const).map((k) => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -386,7 +386,7 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
               tab === k ? 'bg-accent/10 text-accent' : 'text-muted hover:text-fg'
             )}
           >
-            {t(k === 'prompt' ? 'prompt.tabPrompt' : 'prompt.tabA2a')}
+            {t(k === 'prompt' ? 'prompt.tabPrompt' : 'prompt.tabAcp')}
           </button>
         ))}
       </div>
@@ -402,11 +402,12 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
       ) : (
         setup && (
           <>
-            <p className="mb-3 text-sm text-muted">{t('a2aJoin.desc')}</p>
-            <Line k="ep" label={t('a2aJoin.endpoint')} value={setup.endpoint} />
-            <Line k="tok" label={t('a2aJoin.token')} value={setup.token} />
-            <Line k="ex" label={t('a2aJoin.example')} value={setup.example} />
-            <p className="text-xs leading-relaxed text-muted">{t('a2aJoin.ops')}</p>
+            <p className="mb-3 text-sm text-muted">{t('acpJoin.desc')}</p>
+            <Line k="url" label={t('acpJoin.url')} value={setup.url} />
+            <Line k="ns" label={t('acpJoin.namespace')} value={setup.namespace} />
+            <Line k="tok" label={t('acpJoin.token')} value={setup.token} />
+            <Line k="cl" label={t('acpJoin.client')} value={setup.client} />
+            <p className="text-xs leading-relaxed text-muted">{t('acpJoin.ops')}</p>
             <div className="mt-4 flex justify-end">
               <Button onClick={onClose}>{t('common.close')}</Button>
             </div>

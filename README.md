@@ -42,7 +42,7 @@ A cross-platform desktop client (Windows · macOS · Linux) that turns Claude Co
 
 ## Features
 
-- **One-prompt takeover**: connect Claude Code, Codex CLI, Gemini CLI, Cursor or any agent that can run commands with a single prompt. Agents join over the [A2A protocol](https://a2a-protocol.org); remote A2A agents (ADK, LangGraph, CrewAI, ...) can be added by URL, and the team itself is published as an A2A agent.
+- **One-prompt takeover**: connect Claude Code, Codex CLI, Gemini CLI, Cursor or any agent that can run commands with a single prompt. Agents join over [ACP](https://agentclientprotocol.com) (Agent Client Protocol) with a live socket.io connection, so pasting the prompt is all it takes; remote [A2A](https://a2a-protocol.org) agents (ADK, LangGraph, CrewAI, ...) can be added by URL, and the team itself is published as an A2A agent.
 - **CLI hosting**: built-in presets for Claude Code, Codex CLI and Gemini CLI, plus custom commands with their own working directory and timeout.
 - **Master / sub agent layout**: the master on top, sub agents below, with live online, idle and working states.
 - **Automatic delegation loop**: the master delegates subtasks in parallel, and results are reported back to it automatically before it answers you.
@@ -76,11 +76,13 @@ AgentsTeam/
 │   │   ├── index.ts                    # app entry, window, IPC
 │   │   ├── team.ts                     # orchestration: agents, inboxes, delegation
 │   │   ├── hub.ts                      # local hub that agents connect to
+│   │   ├── acp-hub.ts                  # ACP over socket.io for joined agents
 │   │   ├── cli-runner.ts               # runs hosted agent CLIs
 │   │   ├── prompts.ts                  # join prompt and agent prompts
 │   │   ├── skills.ts                   # skill library (SKILL.md)
 │   │   ├── mcp-gateway.ts              # connects MCP services and relays their tools
 │   │   └── store.ts                    # local data file
+│   ├── acp-client/                     # the ACP client agents download (bundled)
 │   ├── preload/                        # secure bridge between main and UI
 │   ├── renderer/                       # React interface
 │   └── shared/                         # types shared by main and UI
@@ -96,7 +98,7 @@ AgentsTeam/
 
 > The installers are not code-signed yet. On macOS, right-click the app and choose Open the first time; on Windows, choose "Run anyway" if SmartScreen appears.
 
-**Build from source** (Node.js 22+):
+**Build from source** (Node.js 24+):
 
 ```bash
 git clone git@github.com:shine96/AgentsTeam.git

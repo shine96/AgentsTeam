@@ -1,38 +1,48 @@
 import type { Agent, Item, SkillInfo } from '@shared/types'
 import { PROTOCOL_VERSION } from '@shared/types'
 import type { GatewayTool } from './mcp-gateway'
-import { a2aClientFile } from './a2a-client'
+import { acpClientFile } from './acp-client'
 import type { Team } from './team'
 
 /**
  * The prompt the user pastes into an agent client (Claude Code, Codex CLI,
- * Gemini CLI, Cursor, ...). Agents join over A2A: the hub serves each agent
- * a small A2A client script, and every item says which command answers it,
- * so the prompt itself stays short.
+ * Gemini CLI, Cursor, ...). Agents join over ACP (Agent Client Protocol)
+ * carried by socket.io: the hub serves each agent a small client script, and
+ * every item says which command answers it, so the prompt itself stays short.
  */
 export function joinPrompt(agent: Agent, hubUrl: string): string {
-  const f = a2aClientFile(agent)
-  return `You are "${agent.name}", an agent in an AgentsTeam team, connected over the A2A protocol. Work in a loop; never stop on your own or ask the user between items.
+  const f = acpClientFile(agent)
+  return `You are "${agent.name}", an agent in an AgentsTeam team, connected over ACP (Agent Client Protocol) via socket.io. Work in a loop; never stop on your own or ask the user between items.
 
 1. Once (Node.js 18+), in your working directory:
-   node -e "fetch('${hubUrl}/a2a/client.mjs?t=${agent.token}').then(r=>r.text()).then(s=>require('fs').writeFileSync('${f}',s))"
+   node -e "fetch('${hubUrl}/acp/client.mjs?t=${agent.token}').then(r=>r.text()).then(s=>require('fs').writeFileSync('${f}',s))"
 2. Run: node ${f} wait
    NONE: run it again. Otherwise it prints an item and the exact command that answers it. Do that, then run step 2 again.
-If a command fails, wait a few seconds and retry. Your token is yours alone: never share it or run heartbeat/placeholder processes for anyone.`
+While AgentsTeam is closed, wait just prints NONE: keep looping. Your token is yours alone: never share it or run heartbeat/placeholder processes for anyone.`
 }
 
-/** Details for agents and frameworks that speak A2A themselves. */
-export function a2aSetup(agent: Agent, hubUrl: string): { endpoint: string; token: string; example: string } {
-  const endpoint = `${hubUrl}/a2a/agent`
-  return {
-    endpoint,
-    token: agent.token,
-    example: `curl -s ${endpoint} -H "A2A-Version: 1.0" -H "Authorization: Bearer ${agent.token}" -H "content-type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"m1","role":"ROLE_USER","parts":[{"text":""}],"metadata":{"op":"wait"}}}}'`
-  }
+/** Connection details for agents that speak ACP over socket.io themselves. */
+export function acpSetup(agent: Agent, hubUrl: string): { url: string; namespace: string; token: string; client: string } {
+  return { url: hubUrl, namespace: '/acp', token: agent.token, client: `${hubUrl}/acp/client.mjs?t=${agent.token}` }
 }
 
-/** How an item is presented: old curl loop, MCP tools, or the A2A client. */
-export type ItemStyle = 'http' | 'mcp' | 'a2a'
+/** Sent to an agent whose ACP client is older than the app's. */
+export function upgradePrompt(agent: Agent, hubUrl: string): string {
+  return `AgentsTeam was updated and your ACP client has a new version (you use integration version ${agent.protocol ?? 1}, the app now uses ${PROTOCOL_VERSION}). Do this yourself; do not forward it to anyone:
+1. Download your client again, as in step 1 below (it replaces the old file).
+2. Answer this item with exactly one line: UPDATED ${PROTOCOL_VERSION}
+3. Keep using the loop in step 2 below (no restart needed).
+
+===== Current instructions =====
+${joinPrompt(agent, hubUrl)}`
+}
+
+/** Sent to an agent that still uses a join method from before ACP. */
+export function switchPrompt(agent: Agent, hubUrl: string): string {
+  return `AgentsTeam changed how agents connect: it now uses ACP (Agent Client Protocol) over socket.io, and your old connection (curl, MCP or the A2A client) no longer works. Do this yourself, right now; do not forward it to anyone. Stop your old loop and follow these instructions instead:
+
+${joinPrompt(agent, hubUrl)}`
+}
 
 /** Plain-text rendering of an item for the agent that receives it. */
 export function formatItem(
@@ -40,8 +50,7 @@ export function formatItem(
   it: Item,
   agent: Agent,
   skills: SkillInfo[] = [],
-  tools: GatewayTool[] = [],
-  style: ItemStyle = 'http'
+  tools: GatewayTool[] = []
 ): string {
   const hubMsg = it.type === 'ping' || it.type === 'upgrade'
   const master = team.isMaster(agent.id)
@@ -70,23 +79,11 @@ export function formatItem(
   }
   lines.push('---', it.content)
 
-  if (style === 'mcp' || style === 'a2a') {
-    const how = style === 'a2a' ? a2aCommands(agent) : MCP_COMMANDS
-    lines.push('---', ...toolHints(it, master, skills, tools, open, forMsg, how))
-    return lines.join('\n')
-  }
-  if (it.type === 'ping') lines.push('', `(Reply now yourself: POST the line to /api/reply?t=<token>&item=${it.id})`)
-  if (it.type === 'upgrade') lines.push('', `(Reply yourself to /api/reply?t=<token>&item=${it.id} once you have checked)`)
-  if (it.type === 'task' || it.type === 'user_message') {
-    if (skills.length) lines.push('', skillCatalog(skills))
-    if (tools.length) lines.push('', toolCatalog(tools))
-    lines.push('', `(When done: POST your answer to /api/reply?t=<token>&item=${it.id})`)
-  }
+  lines.push('---', ...toolHints(it, master, skills, tools, open, forMsg, acpCommands(agent)))
   return lines.join('\n')
 }
 
-/** What to do with an item, in terms of the MCP tools. */
-/** How an agent issues each operation: MCP tool calls or A2A client commands. */
+/** How an agent issues each operation: commands of its ACP client. */
 interface Commands {
   reply: (id: string, text: string) => string
   progress: (id: string) => string
@@ -98,19 +95,8 @@ interface Commands {
   next: string
 }
 
-const MCP_COMMANDS: Commands = {
-  reply: (id, text) => `reply(item="${id}", text=${text})`,
-  progress: (id) => `report_progress(item="${id}", text=...)`,
-  fail: (id) => `fail(item="${id}", reason=...)`,
-  agents: 'list_agents',
-  assign: (parent) => `assign_task(to=AGENT_ID, task=..., parent="${parent}")`,
-  skill: 'get_skill(name=...)',
-  tools: 'Shared MCP tools (call them directly, they are in your agentsteam tools):',
-  next: 'Then call wait_for_item again.'
-}
-
-function a2aCommands(agent: Agent): Commands {
-  const c = `node ${a2aClientFile(agent)}`
+function acpCommands(agent: Agent): Commands {
+  const c = `node ${acpClientFile(agent)}`
   return {
     reply: (id, text) => `${c} reply ${id} ${text.startsWith('"') ? text : 'answer.md'}`,
     progress: (id) => `${c} progress ${id} "short note"`,
@@ -134,7 +120,7 @@ function toolHints(
 ): string[] {
   const id = it.id
   const out: string[] = []
-  const file = how !== MCP_COMMANDS
+  const file = true
   switch (it.type) {
     case 'ping':
       out.push(`Connectivity check. Answer it yourself right away: ${how.reply(id, `"${(it.content.match(/PONG \S+/) ?? ['PONG'])[0]}"`)}`)
@@ -358,19 +344,4 @@ export function parsePlan(output: string): MasterPlan {
 }
 
 /** Sent to a prompt agent on an older integration (e.g. after an app update). */
-export function upgradePrompt(agent: Agent, hubUrl: string): string {
-  const v = agent.protocol ?? 1
-  const onA2a = agent.via === 'a2a'
-  return `AgentsTeam was updated and ${onA2a ? 'your A2A client has a new version' : 'the way agents connect to it has changed'} (you use integration version ${v}, the app now uses ${PROTOCOL_VERSION}).
-
-${onA2a ? 'The new client keeps waiting while AgentsTeam is closed or restarting, instead of failing.' : 'Agents now connect over the A2A protocol (no longer curl or the agentsteam MCP server).'} Do this yourself; do not forward it to anyone:
-1. Download your A2A client again, as in step 1 below (it replaces the old file).
-2. Answer this item the way you received it, with exactly one line:
-- UPDATED ${PROTOCOL_VERSION}   if you downloaded it now${onA2a ? '.' : `, or
-- UP TO DATE ${PROTOCOL_VERSION}   if you already use the A2A client.`}
-3. From then on use the loop in step 2 below instead of your old one (no restart needed).
-
-===== Current instructions =====
-${joinPrompt(agent, hubUrl)}`
-}
 

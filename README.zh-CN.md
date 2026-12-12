@@ -42,7 +42,7 @@
 
 ## 功能特性
 
-- **一条提示词接管**：只需一条提示词，就能接入 Claude Code、Codex CLI、Gemini CLI、Cursor 或任何能执行命令的 Agent，统一通过 [A2A 协议](https://a2a-protocol.org) 接入；远程 A2A Agent（ADK、LangGraph、CrewAI 等）可以按地址添加，团队本身也会发布为 A2A Agent。
+- **一条提示词接管**：只需一条提示词，就能接入 Claude Code、Codex CLI、Gemini CLI、Cursor 或任何能执行命令的 Agent，统一通过 [ACP 协议](https://agentclientprotocol.com)（Agent Client Protocol）接入，底层用 socket.io 实时通讯，粘贴提示词即可接入；远程 [A2A](https://a2a-protocol.org) Agent（ADK、LangGraph、CrewAI 等）可以按地址添加，团队本身也会发布为 A2A Agent。
 - **CLI 托管**：内置 Claude Code、Codex CLI、Gemini CLI 预设，也支持自定义命令，可单独设置工作目录和超时时间。
 - **主 / 子 Agent 布局**：主 Agent 置顶，子 Agent 在下，实时显示在线、空闲和工作中状态。
 - **自动分派闭环**：主 Agent 并行分派子任务，结果自动回传给主 Agent，汇总后再回复你。
@@ -76,11 +76,13 @@ AgentsTeam/
 │   │   ├── index.ts                    # 应用入口、窗口、IPC
 │   │   ├── team.ts                     # 编排核心：Agent、收件箱、任务分派
 │   │   ├── hub.ts                      # Agent 连接的本地 Hub
+│   │   ├── acp-hub.ts                  # 通过 socket.io 承载 ACP，供接入的 Agent 使用
 │   │   ├── cli-runner.ts               # 启动托管的 Agent 命令行
 │   │   ├── prompts.ts                  # 接入提示词与 Agent 提示词
 │   │   ├── skills.ts                   # 技能库（SKILL.md）
 │   │   ├── mcp-gateway.ts              # 连接 MCP 服务并转发工具
 │   │   └── store.ts                    # 本地数据文件
+│   ├── acp-client/                     # Agent 下载的 ACP 客户端（打包）
 │   ├── preload/                        # 主进程与界面之间的安全桥接
 │   ├── renderer/                       # React 界面
 │   └── shared/                         # 主进程与界面共享的类型
@@ -96,7 +98,7 @@ AgentsTeam/
 
 > 安装包暂未签名。macOS 首次打开请右键应用选择“打开”；Windows 若出现 SmartScreen 提示，选择“仍要运行”。
 
-**从源码构建**（需要 Node.js 22+）：
+**从源码构建**（需要 Node.js 24+）：
 
 ```bash
 git clone git@github.com:shine96/AgentsTeam.git

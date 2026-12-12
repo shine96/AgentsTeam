@@ -40,7 +40,7 @@ const api: Api = {
   openReleases: call('openReleases') as Api['openReleases'],
   verifyAgent: call('verifyAgent') as Api['verifyAgent'],
   sendUpgrade: call('sendUpgrade') as Api['sendUpgrade'],
-  getA2aSetup: call('getA2aSetup') as Api['getA2aSetup'],
+  getAcpSetup: call('getAcpSetup') as Api['getAcpSetup'],
   createHtmlPreview: call('createHtmlPreview') as Api['createHtmlPreview'],
   openHtmlExternal: call('openHtmlExternal') as Api['openHtmlExternal'],
   importThemes: call('importThemes') as Api['importThemes'],

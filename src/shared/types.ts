@@ -59,7 +59,8 @@ export interface Agent {
   /** Integration version the agent last used (1 = before versioning). */
   protocol?: number
   /** How it connects: the curl loop, MCP over HTTP, or the stdio bridge. */
-  via?: 'http' | 'mcp' | 'bridge' | 'a2a'
+  /** How it connects: 'acp' now; the others are join methods from before ACP. */
+  via?: 'acp' | 'http' | 'mcp' | 'bridge' | 'a2a'
   /** Upgrade instructions sent after the integration changed. */
   upgrade?: { protocol: number; status: 'sent' | 'done' | 'failed'; at: number; reply?: string }
 }
@@ -99,7 +100,7 @@ export interface AgentCheck {
  * on an older version are sent the new instructions. MCP and bridge clients
  * get their tools from the hub and are always current.
  */
-export const PROTOCOL_VERSION = 5
+export const PROTOCOL_VERSION = 6
 
 /** `ping` is a connectivity check; `upgrade` carries new join instructions. */
 export type ItemType = 'user_message' | 'task' | 'result' | 'ping' | 'upgrade'
@@ -307,7 +308,7 @@ export interface Api {
   /** Send the current join instructions to an agent on an old integration. */
   sendUpgrade(id: string): Promise<void>
   /** A2A details of a team member: its endpoint, token and an example call. */
-  getA2aSetup(id: string): Promise<{ endpoint: string; token: string; example: string }>
+  getAcpSetup(id: string): Promise<{ url: string; namespace: string; token: string; client: string }>
   /** Send a connectivity check message to an agent. */
   verifyAgent(id: string): Promise<void>
   /** Register HTML for the sandboxed preview frame; returns its id. */

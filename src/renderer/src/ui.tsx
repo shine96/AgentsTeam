@@ -366,7 +366,9 @@ export function ProtocolBadge({ agent }: { agent: AgentView }): ReactNode {
   const t = useT()
   if (agent.kind !== 'prompt' || !agent.lastSeen || (agent.protocol ?? 1) >= PROTOCOL_VERSION) return null
   const u = agent.upgrade?.protocol === PROTOCOL_VERSION ? agent.upgrade : undefined
-  const text = !u
+  const text = agent.via !== 'acp'
+    ? t('proto.legacy')
+    : !u
     ? t('proto.stale')
     : u.status === 'sent'
       ? t('proto.sent')

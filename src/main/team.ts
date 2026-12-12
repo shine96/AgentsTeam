@@ -249,22 +249,13 @@ export class Team extends EventEmitter {
   upgradeText: (a: Agent) => string = () => ''
 
   /**
-   * Record how an agent talks to the hub. A prompt agent on an older curl
-   * integration is sent the current instructions once per protocol version
-   * (e.g. right after the app was updated and it reconnects).
+   * Record how an agent talks to the hub (its ACP client and the integration
+   * version it was downloaded for). An agent on an older client is sent the
+   * current instructions once per version.
    */
   noteClient(a: Agent, via: NonNullable<Agent['via']>, protocol: number): void {
-    // MCP and bridge clients are on integration 3 (MCP); agents now join over
-    // A2A, so those are asked once to switch. The A2A client sends the version
-    // it was downloaded for (4: gave up while the hub was down); raw A2A
-    // calls without one are current.
-    // protocol is 0 when the request named none.
-    const v =
-      via === 'a2a'
-        ? protocol || PROTOCOL_VERSION
-        : via === 'mcp' || via === 'bridge'
-          ? 3
-          : protocol || 1
+    // protocol is 0 when the connection named none.
+    const v = protocol || PROTOCOL_VERSION
     if (a.protocol !== v || a.via !== via) {
       a.protocol = v
       a.via = via
@@ -278,7 +269,9 @@ export class Team extends EventEmitter {
   sendUpgrade(agentId: string): Item | null {
     const a = this.agent(agentId)
     if (!a) throw new TeamError(t('err.agentNotFound'), 404)
-    if (a.kind !== 'prompt') return null
+    // Only an ACP client can receive it; older join methods get the switch
+    // instructions from the hub instead.
+    if (a.kind !== 'prompt' || a.via !== 'acp') return null
     const open = this.items.some(
       (i) => i.to === a.id && i.type === 'upgrade' && (i.status === 'queued' || i.status === 'delivered')
     )
