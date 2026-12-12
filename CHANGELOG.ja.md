@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.010] - 2026-12-12
+
 ### 修正
 
 - 設定やエージェント接続などのダイアログで、クリックは効くのに画面が更新されなくなり、ウィンドウが固まったように見える（CLI プリセットが選べないように見える）ことがありました。特にクリスマステーマ、プレビューペイン表示中、エージェント稼働中に起きやすい問題です。ダイアログの背後のウィンドウ全体をぼかさないようにしました。
@@ -149,7 +151,8 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...HEAD
+[0.01.010]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...v0.01.010
 [0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009
 [0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008
 [0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007

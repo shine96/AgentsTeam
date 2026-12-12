@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.010] - 2026-12-12
+
 ### 修复
 
 - 设置、接入 Agent 等对话框打开后画面可能不再刷新（点击其实有效），看起来像窗口卡死、CLI 预设选不了，在圣诞主题、右侧预览窗格打开或 Agent 忙碌时尤其明显。对话框不再对整个窗口做背景模糊。
@@ -149,7 +151,8 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.010...HEAD
+[0.01.010]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...v0.01.010
 [0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009
 [0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008
 [0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
