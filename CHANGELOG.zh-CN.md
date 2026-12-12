@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.006] - 2026-12-12
+
 ### 变更
 
 - Agent 统一改为通过 MCP 接入：接入提示词让 Agent 添加 `agentsteam` MCP 服务器，它每次启动都从 Hub 加载 bridge，并保持一条 WebSocket 长连接（连接期间即为在线，断开后自动重连；Node.js 22 以下自动改用 HTTP）。接入提示词大幅缩短：每条消息都会说明用哪个工具回复。
@@ -115,7 +117,8 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...HEAD
+[0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
 [0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
 [0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
 [0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003

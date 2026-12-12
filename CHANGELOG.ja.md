@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.006] - 2026-12-12
+
 ### 変更
 
 - エージェントの接続を MCP に統一：参加用プロンプトでエージェントが `agentsteam` MCP サーバーを追加します。起動のたびに Hub からブリッジを読み込み、WebSocket で常時接続します（接続中はオンライン、切断時は自動で再接続。Node.js 22 未満は HTTP にフォールバック）。参加用プロンプトは大幅に短くなり、各アイテムがどのツールで応答するかを示します。
@@ -115,7 +117,8 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...HEAD
+[0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
 [0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
 [0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
 [0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003

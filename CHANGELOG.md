@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.006] - 2026-12-12
+
 ### Changed
 
 - Agents now connect only through MCP: the join prompt has the agent add the `agentsteam` MCP server, which loads the bridge from the hub on every start and keeps one WebSocket connection open (online while connected, reconnects by itself; Node.js before 22 falls back to HTTP). The join prompt is much shorter: each item now says which tool answers it.
@@ -115,7 +117,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...HEAD
+[0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
 [0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
 [0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
 [0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003
