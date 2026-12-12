@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.009] - 2026-12-12
+
 ### 新增
 
 - A2A Agent：可以按 A2A 地址添加远程 Agent（ADK、LangGraph、CrewAI、Gemini CLI 的 A2A 服务等）。AgentsTeam 会读取它的 Agent Card，用 SendMessage 下发任务并跟进到完成，过程中同步进度；通讯验证通过读取 Agent Card 完成。同时支持 A2A 1.0 和 0.3。
@@ -143,7 +145,8 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...HEAD
+[0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009
 [0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008
 [0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
 [0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006

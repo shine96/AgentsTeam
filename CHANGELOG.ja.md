@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.009] - 2026-12-12
+
 ### 追加
 
 - A2A エージェント：リモートのエージェントを A2A の URL で追加できます（ADK、LangGraph、CrewAI、Gemini CLI の A2A サーバーなど）。AgentsTeam は Agent Card を読み込み、SendMessage でタスクを送り、完了まで追跡して進捗を表示します。通信確認は Agent Card の読み込みで行います。A2A 1.0 と 0.3 の両方に対応しています。
@@ -143,7 +145,8 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...HEAD
+[0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009
 [0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008
 [0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
 [0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006

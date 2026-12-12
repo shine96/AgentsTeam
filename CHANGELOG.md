@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.009] - 2026-12-12
+
 ### Added
 
 - A2A agents: add a remote agent by its A2A URL (ADK, LangGraph, CrewAI, Gemini CLI's A2A server, ...). AgentsTeam reads its Agent Card, sends it tasks with SendMessage and follows them to the end, reporting progress; link checks read the card. A2A 1.0 and 0.3 are both supported.
@@ -143,7 +145,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.009...HEAD
+[0.01.009]: https://github.com/shine96/AgentsTeam/compare/v0.01.008...v0.01.009
 [0.01.008]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...v0.01.008
 [0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
 [0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
