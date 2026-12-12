@@ -78,8 +78,8 @@ export function Avatar({
           style={{
             width: size - (working ? 4 : 3),
             height: size - (working ? 4 : 3),
-            background: `linear-gradient(160deg, #0f1a2e, #070b15)`,
-            color: working ? '#fde68a' : c,
+            background: `linear-gradient(160deg, var(--avatar-a), var(--avatar-b))`,
+            color: working ? 'var(--color-warn)' : c,
             fontSize: size * 0.4
           }}
         >
@@ -117,21 +117,21 @@ export function Logo({ size = 28 }: { size?: number }): ReactNode {
         <line x1="32" y1="32" x2="51" y2="43" />
         <line x1="32" y1="32" x2="13" y2="43" />
       </g>
-      <circle cx="32" cy="10" r="4.5" fill="#05070d" stroke="#67e8f9" strokeWidth="2" />
-      <circle cx="51" cy="43" r="4.5" fill="#05070d" stroke="#a78bfa" strokeWidth="2" />
-      <circle cx="13" cy="43" r="4.5" fill="#05070d" stroke="#7dd3fc" strokeWidth="2" />
-      <polygon points="32,21 41.5,26.5 41.5,37.5 32,43 22.5,37.5 22.5,26.5" fill="#081221" stroke="url(#lg-neon)" strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx="32" cy="10" r="4.5" style={{ fill: 'var(--color-bg)' }} stroke="#67e8f9" strokeWidth="2" />
+      <circle cx="51" cy="43" r="4.5" style={{ fill: 'var(--color-bg)' }} stroke="#a78bfa" strokeWidth="2" />
+      <circle cx="13" cy="43" r="4.5" style={{ fill: 'var(--color-bg)' }} stroke="#7dd3fc" strokeWidth="2" />
+      <polygon points="32,21 41.5,26.5 41.5,37.5 32,43 22.5,37.5 22.5,26.5" style={{ fill: 'var(--logo-core)' }} stroke="url(#lg-neon)" strokeWidth="2.5" strokeLinejoin="round" />
       <polygon points="32,27 36.5,29.5 36.5,34.5 32,37 27.5,34.5 27.5,29.5" fill="url(#lg-neon)" />
     </svg>
   )
 }
 
 const ITEM_STATUS: Record<ItemStatus, string> = {
-  queued: 'text-muted border-line bg-white/[0.02]',
+  queued: 'text-muted border-line bg-tint/[0.02]',
   delivered: 'text-warn border-warn/30 bg-warn/5',
   done: 'text-ok border-ok/30 bg-ok/5',
   failed: 'text-bad border-bad/30 bg-bad/5',
-  cancelled: 'text-muted border-line bg-white/[0.02]'
+  cancelled: 'text-muted border-line bg-tint/[0.02]'
 }
 
 export function ItemBadge({ status }: { status: ItemStatus }): ReactNode {
@@ -148,13 +148,13 @@ export function Toggle({ on, onChange, title }: { on: boolean; onChange: (v: boo
       onClick={() => onChange(!on)}
       className={cx(
         'relative h-5 w-9 shrink-0 rounded-full border transition cursor-pointer',
-        on ? 'border-accent/50 bg-accent/25 shadow-[0_0_12px_rgba(34,211,238,.35)]' : 'border-line bg-white/[0.04]'
+        on ? 'border-accent/50 bg-accent/25 shadow-[0_0_12px_rgba(34,211,238,.35)]' : 'border-line bg-tint/[0.04]'
       )}
     >
       <span
         className={cx(
           'absolute top-0.5 size-3.5 rounded-full transition-all',
-          on ? 'left-[18px] bg-accent shadow-[0_0_8px_#22d3ee]' : 'left-0.5 bg-slate-500'
+          on ? 'left-[18px] bg-accent shadow-[0_0_8px_var(--color-accent)]' : 'left-0.5 bg-slate-500'
         )}
       />
     </button>
@@ -173,7 +173,7 @@ export function Modal({
   width?: number
 }): ReactNode {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#02040a]/70 backdrop-blur-md" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-overlay/60 backdrop-blur-md" onMouseDown={onClose}>
       <div
         className="glass-strong neon-border neon-glow rise max-h-[88vh] overflow-auto rounded-2xl"
         style={{ width }}
@@ -181,7 +181,7 @@ export function Modal({
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold">
-            <span className="size-1.5 rounded-full bg-accent shadow-[0_0_8px_#22d3ee]" />
+            <span className="size-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--color-accent)]" />
             {title}
           </h2>
           <button className="text-muted hover:text-fg cursor-pointer" onClick={onClose}>
@@ -205,7 +205,7 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 }
 
 export const inputCls =
-  'w-full rounded-lg border border-line bg-[#070b15]/80 px-3 py-2 text-sm outline-none transition focus:border-accent/60 focus:shadow-[0_0_0_3px_rgba(34,211,238,.12)] placeholder:text-slate-600'
+  'w-full rounded-lg border border-line bg-field/80 px-3 py-2 text-sm outline-none transition focus:border-accent/60 focus:shadow-[0_0_0_3px_rgba(34,211,238,.12)] placeholder:text-slate-600'
 
 export function timeAgo(ts: number, t: T): string {
   const s = Math.floor((Date.now() - ts) / 1000)
@@ -249,7 +249,13 @@ export function CheckBadge({ agent, withText = false }: { agent: AgentView; with
     cls = 'text-ok'
   } else {
     icon = <ShieldAlert size={12} />
-    text = t('check.failed') + (c.error ? `：${c.error}` : '')
+    const retry =
+      agent.status === 'offline'
+        ? t('check.retryOnConnect')
+        : c.retryAt
+          ? t('check.retryIn', { s: fmtWait(c.retryAt - Date.now()) })
+          : ''
+    text = t('check.failed') + (c.error ? `：${c.error}` : '') + (retry ? ` · ${retry}` : '')
     cls = 'text-bad'
   }
   return (
@@ -258,4 +264,9 @@ export function CheckBadge({ agent, withText = false }: { agent: AgentView; with
       {withText && <span className="truncate">{text}</span>}
     </span>
   )
+}
+
+function fmtWait(ms: number): string {
+  const s = Math.max(1, Math.round(ms / 1000))
+  return s < 60 ? `${s} s` : `${Math.round(s / 60)} min`
 }

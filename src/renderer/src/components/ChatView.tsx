@@ -79,7 +79,7 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
       </header>
 
       <div ref={scroller} className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-6 py-6">
+        <div className="w-full px-8 py-6">
           {agent.kind === 'prompt' && agent.lastSeen === 0 && <JoinHint agent={agent} onShow={onShowPrompt} />}
           {!items.length && (
             <div className="mt-16 text-center text-sm text-muted">
@@ -108,9 +108,19 @@ function JoinHint({ agent, onShow }: { agent: AgentView; onShow: () => void }): 
       <div className="mt-1 text-muted">
         {t('chat.awaitDesc')}
       </div>
-      <Button variant="primary" className="mt-3" onClick={onShow}>
-        <Copy size={14} /> {t('chat.getPrompt')}
-      </Button>
+      <div className="mt-3 flex items-center gap-2">
+        <Button variant="primary" onClick={onShow}>
+          <Copy size={14} /> {t('chat.getPrompt')}
+        </Button>
+        <Button
+          variant="danger"
+          onClick={() => {
+            if (confirm(t('chat.confirmRemove', { name: agent.name }))) void window.api.removeAgent(agent.id)
+          }}
+        >
+          <Trash2 size={14} /> {t('chat.removeAgent')}
+        </Button>
+      </div>
     </div>
   )
 }
@@ -259,8 +269,8 @@ function Composer({ agent }: { agent: AgentView }): ReactNode {
   }
 
   return (
-    <div className="px-6 pb-5">
-      <div className="mx-auto max-w-3xl">
+    <div className="px-8 pb-5">
+      <div className="w-full">
         <div className="glass-strong neon-border flex items-end gap-2 rounded-2xl px-4 py-3 transition focus-within:shadow-[0_0_0_3px_rgba(34,211,238,.10),0_10px_40px_-12px_rgba(34,211,238,.45)]">
           <textarea
             ref={ref}
@@ -274,7 +284,7 @@ function Composer({ agent }: { agent: AgentView }): ReactNode {
             }}
             rows={Math.min(8, Math.max(1, text.split('\n').length))}
             placeholder={t(agent.isMaster ? 'chat.placeholderMaster' : 'chat.placeholderSub', { name: agent.name })}
-            className="max-h-60 flex-1 resize-none bg-transparent text-[14px] leading-6 outline-none placeholder:text-slate-600"
+            className="max-h-60 flex-1 resize-none bg-transparent text-[14px] leading-6 outline-none placeholder:text-muted/60"
           />
           <button
             onClick={() => void send()}

@@ -118,6 +118,8 @@ npm run dist    # build an installer for this platform
 - [x] Interface in Chinese, English and Japanese
 - [x] Automatic updates that wait for running tasks
 - [x] Markdown rendering for replies
+- [x] HTML preview
+- [x] Themes and [theme plugins](docs/theme-plugins.md)
 - [ ] Live streaming output from hosted CLI agents
 - [ ] Per-agent permissions for skills and MCP tools
 - [ ] Task dependencies and long-term team memory

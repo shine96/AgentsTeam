@@ -6,6 +6,15 @@ import type { Team } from './team'
 
 const { autoUpdater } = electronUpdater
 
+/**
+ * Unsigned macOS apps cannot replace themselves (Squirrel.Mac checks the code
+ * signature), so on macOS new versions are offered as a download instead.
+ */
+const MANUAL_INSTALL = process.platform === 'darwin'
+
+/** The newest tag exists but its release files are not uploaded yet. */
+const NOT_PUBLISHED_YET = /latest(-mac|-linux)?\.yml|404|No published versions|Unable to find latest version/i
+
 const FIRST_CHECK_MS = 15_000
 const CHECK_EVERY_MS = 4 * 60 * 60_000
 /** Team must stay idle this long before an automatic restart. */
@@ -52,7 +61,7 @@ export class Updater extends EventEmitter {
 
   start(): void {
     if (!app.isPackaged) return
-    autoUpdater.autoDownload = true
+    autoUpdater.autoDownload = !MANUAL_INSTALL
     autoUpdater.autoInstallOnAppQuit = true
     // 0.x releases are published as pre-releases on GitHub.
     autoUpdater.allowPrerelease = true
@@ -61,7 +70,7 @@ export class Updater extends EventEmitter {
     autoUpdater.on('checking-for-update', () => this.set({ status: 'checking', error: null }))
     autoUpdater.on('update-not-available', () => this.set({ status: 'none' }))
     autoUpdater.on('update-available', (info) =>
-      this.set({ status: 'downloading', version: info.version, percent: 0 })
+      this.set({ status: MANUAL_INSTALL ? 'available' : 'downloading', version: info.version, percent: 0 })
     )
     autoUpdater.on('download-progress', (p) => this.set({ status: 'downloading', percent: Math.round(p.percent) }))
     autoUpdater.on('update-downloaded', (info) => {
@@ -69,11 +78,18 @@ export class Updater extends EventEmitter {
       this.onTeamChange()
     })
     autoUpdater.on('error', (e) => {
+      const msg = e instanceof Error ? e.message : String(e)
+      const checking = this.state.status === 'checking'
+      // A release that is still being built counts as "no update yet".
+      if (checking && NOT_PUBLISHED_YET.test(msg)) {
+        this.set({ status: 'none', error: null })
+        return
+      }
       // A failed background check while nothing is pending is not worth a banner.
-      const quiet = this.state.status === 'checking' && !this.manual
+      const quiet = checking && !this.manual
       this.set({
         status: quiet ? 'idle' : 'error',
-        error: quiet ? null : e instanceof Error ? e.message : String(e),
+        error: quiet ? null : shortError(msg),
         installWhenIdle: false
       })
     })
@@ -138,4 +154,10 @@ export class Updater extends EventEmitter {
       }
     }, IDLE_GRACE_MS)
   }
+}
+
+/** electron-updater errors can carry whole HTTP responses: keep the gist. */
+function shortError(msg: string): string {
+  const line = msg.split('\n').find((l) => l.trim()) ?? msg
+  return line.length > 200 ? `${line.slice(0, 200)}…` : line
 }

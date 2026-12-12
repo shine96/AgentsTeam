@@ -43,6 +43,10 @@ export interface AgentCheck {
   /** Round trip from delivery to reply, in ms. */
   ms?: number
   error?: string
+  /** Failed checks in a row; drives the retry backoff. */
+  attempt?: number
+  /** When a failed check will be retried automatically. */
+  retryAt?: number
 }
 
 /**
@@ -85,6 +89,38 @@ export interface Settings {
   language: LangSetting
   /** Check for and download updates automatically. */
   autoUpdate: boolean
+  /** Color theme; 'system' follows the OS light/dark setting. */
+  theme: ThemeSetting
+}
+
+/** Built-in themes. Theme plugins add more, identified by their id. */
+export type BuiltinTheme = 'dark' | 'light' | 'midnight' | 'forest'
+export type Theme = BuiltinTheme | (string & {})
+export type ThemeSetting = 'system' | Theme
+
+/** A theme plugin: a folder with theme.json (+ optional theme.css). */
+export interface ThemePlugin {
+  id: string
+  /** Display name per UI language; `en` is the fallback. */
+  name: Partial<Record<'zh' | 'en' | 'ja', string>> & { en: string }
+  /** Built-in theme whose palette it starts from. */
+  base: 'dark' | 'light'
+  /** Two colors for the picker swatch. */
+  swatch: [string, string]
+  /** CSS custom properties, e.g. { "--color-accent": "#ef4444" }. */
+  vars: Record<string, string>
+  /** Extra CSS, applied only while this theme is active. */
+  css: string
+  /** Decorative effects. */
+  effects: ('snow')[]
+  /** Window-button bar colors on Windows/Linux. */
+  titleBar?: { color: string; symbolColor: string }
+  /** Yearly window "MM-DD" .. "MM-DD" (may wrap the new year). */
+  window?: { from: string; to: string }
+  /** Within its window right now (always true without one). */
+  available: boolean
+  /** Ships with AgentsTeam (cannot be removed). */
+  builtin: boolean
 }
 
 export type UpdateStatus =
@@ -92,6 +128,8 @@ export type UpdateStatus =
   | 'idle'
   | 'checking'
   | 'none'
+  /** Found, but must be installed by hand (unsigned macOS builds). */
+  | 'available'
   | 'downloading'
   | 'ready'
   | 'installing'
@@ -166,6 +204,8 @@ export interface AppState {
   mcpServers: McpServerView[]
   /** Resolved UI language. */
   lang: Lang
+  /** Installed theme plugins. */
+  themes: ThemePlugin[]
   update: UpdateState
 }
 
@@ -214,4 +254,11 @@ export interface Api {
   openReleases(): Promise<void>
   /** Send a connectivity check message to an agent. */
   verifyAgent(id: string): Promise<void>
+  /** Register HTML for the sandboxed preview frame; returns its id. */
+  createHtmlPreview(html: string): Promise<string>
+  /** Save HTML to a temporary file and open it in the default browser. */
+  openHtmlExternal(html: string): Promise<void>
+  /** Pick a theme plugin folder (or a folder of them) to install. */
+  importThemes(): Promise<number>
+  removeTheme(id: string): Promise<void>
 }

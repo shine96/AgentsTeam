@@ -1,0 +1,4 @@
+/* Optional: extra CSS, applied only while this theme is active. */
+.hud::before {
+  content: '❀ ';
+}

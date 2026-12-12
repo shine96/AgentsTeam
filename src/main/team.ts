@@ -16,6 +16,11 @@ import type { Store } from './store'
 const ONLINE_WINDOW_MS = 90_000
 /** A delivered connectivity check fails if no reply arrives in time. */
 const PING_TIMEOUT_MS = 180_000
+/** A check nobody picks up (agent not connected) fails after this. */
+const PING_PICKUP_MS = ONLINE_WINDOW_MS
+/** Failed checks are retried after 30 s, 1, 2, 4 … up to 10 minutes. */
+const RETRY_BASE_MS = 30_000
+const RETRY_MAX_MS = 600_000
 
 const shortId = (): string => randomBytes(4).toString('hex')
 const token = (): string => randomBytes(16).toString('hex')
@@ -182,7 +187,7 @@ export class Team extends EventEmitter {
     if (!wasOffline) return
     this.changed()
     // (Re)connected: check the link again unless a check is under way.
-    if (a.check?.status !== 'pending') this.verify(a.id)
+    if (a.check?.status !== 'pending') this.verify(a.id, true)
   }
 
   // ------------------------------------------------------ connectivity check
@@ -192,7 +197,7 @@ export class Team extends EventEmitter {
    * travels the other way, so a matching answer proves both directions work.
    * Returns null when a check is already queued or running.
    */
-  verify(agentId: string): Item | null {
+  verify(agentId: string, fresh = true): Item | null {
     const a = this.agent(agentId)
     if (!a) throw new TeamError(t('err.agentNotFound'), 404)
     const open = this.items.some(
@@ -200,7 +205,7 @@ export class Team extends EventEmitter {
     )
     if (open) return null
     const code = randomBytes(3).toString('hex').toUpperCase()
-    a.check = { status: 'pending', at: Date.now(), code }
+    a.check = { status: 'pending', at: Date.now(), code, attempt: fresh ? 0 : (a.check?.attempt ?? 0) }
     return this.create(
       'ping',
       'hub',
@@ -213,24 +218,53 @@ export class Team extends EventEmitter {
     const a = this.agent(it.to)
     if (!a?.check) return
     const now = Date.now()
+    const attempt = ok ? 0 : (a.check.attempt ?? 0) + 1
     a.check = {
       status: ok ? 'ok' : 'failed',
       at: now,
       code: a.check.code,
       ms: it.status === 'delivered' ? now - it.updatedAt : undefined,
-      error: ok ? undefined : error
+      error: ok ? undefined : error,
+      attempt,
+      retryAt: ok ? undefined : now + Math.min(RETRY_BASE_MS * 2 ** (attempt - 1), RETRY_MAX_MS)
     }
   }
 
-  /** Fail connectivity checks that were delivered but never answered. */
+  /**
+   * Runs every few seconds: fails checks that were never picked up or never
+   * answered, and retries failed checks with a growing delay. A prompt agent
+   * that is offline is checked again as soon as it polls (see touch).
+   */
   expireChecks(): void {
     const now = Date.now()
-    for (const it of this.items) {
-      if (it.type === 'ping' && it.status === 'delivered' && now - it.updatedAt > PING_TIMEOUT_MS) {
+    for (const it of [...this.items]) {
+      if (it.type !== 'ping') continue
+      if (it.status === 'delivered' && now - it.updatedAt > PING_TIMEOUT_MS) {
         this.settleCheck(it, false, t('check.timeout'))
         this.finish(it, 'failed', t('check.timeout'))
+      } else if (it.status === 'queued' && this.unpicked(it, now)) {
+        this.settleCheck(it, false, t('check.notPicked'))
+        this.finish(it, 'failed', t('check.notPicked'))
       }
     }
+    for (const a of this.agents) {
+      const c = a.check
+      if (c?.status !== 'failed' || !c.retryAt || c.retryAt > now) continue
+      if (this.status(a) === 'offline') continue
+      this.verify(a.id, false)
+    }
+  }
+
+  /**
+   * A queued check counts as not picked up once the agent has been silent for
+   * the pickup window. An agent busy with a task does not poll, so its check
+   * simply waits for the task to finish.
+   */
+  private unpicked(it: Item, now: number): boolean {
+    const a = this.agent(it.to)
+    if (!a || this.status(a) === 'working') return false
+    const since = a.kind === 'cli' ? it.createdAt : Math.max(it.createdAt, a.lastSeen)
+    return now - since > PING_PICKUP_MS
   }
 
   // ----------------------------------------------------------------- items

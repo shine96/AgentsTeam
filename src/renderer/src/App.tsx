@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
-import type { AgentView, AppState } from '@shared/types'
+import type { AgentView, AppState, ThemePlugin } from '@shared/types'
 import { ChatView } from './components/ChatView'
 import { AgentDialog, PromptDialog, SettingsDialog } from './components/Dialogs'
 import { isMac, Sidebar, type Selection } from './components/Sidebar'
 import { ResourcesView } from './components/ResourcesView'
 import { TaskBoard } from './components/TaskBoard'
+import { Snow } from './components/Snow'
 import { UpdateBanner } from './components/UpdateBanner'
 import { LangContext, useT } from './i18n'
 import { Button, Logo } from './ui'
@@ -27,6 +28,27 @@ export default function App(): ReactNode {
     return window.api.onState(setState)
   }, [])
 
+  // Apply the color theme; 'system' follows the OS and updates live. A theme
+  // plugin sets data-plugin on top of its base theme and injects its CSS;
+  // one that is missing or out of season falls back to dark.
+  const themeSetting = state?.settings.theme ?? 'dark'
+  const plugin = state?.themes.find((p) => p.id === themeSetting && p.available)
+  const pluginCss = plugin ? pluginStyle(plugin) : ''
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)')
+    const root = document.documentElement
+    const apply = (): void => {
+      if (themeSetting === 'system') root.dataset.theme = mq.matches ? 'dark' : 'light'
+      else if (BUILTIN.includes(themeSetting)) root.dataset.theme = themeSetting
+      else root.dataset.theme = plugin?.base ?? 'dark'
+      if (plugin) root.dataset.plugin = plugin.id
+      else delete root.dataset.plugin
+    }
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [themeSetting, plugin?.id, plugin?.base])
+
   if (!state) return null
 
   // Default to the master; fall back if the selected agent was removed.
@@ -42,6 +64,8 @@ export default function App(): ReactNode {
 
   return (
     <LangContext.Provider value={state.lang}>
+    {pluginCss && <style>{pluginCss}</style>}
+    {plugin?.effects.includes('snow') && <Snow />}
     <div className="flex h-full">
       <Sidebar
         state={state}
@@ -112,4 +136,14 @@ function Welcome({ onAdd }: { onAdd: () => void }): ReactNode {
       </div>
     </div>
   )
+}
+
+const BUILTIN: string[] = ['dark', 'light', 'midnight', 'forest']
+
+/** CSS for the active theme plugin: its variables, then its own CSS. */
+function pluginStyle(p: ThemePlugin): string {
+  const vars = Object.entries(p.vars)
+    .map(([k, v]) => `  ${k}: ${v};`)
+    .join('\n')
+  return `:root[data-theme][data-plugin='${p.id}'] {\n${vars}\n}\n${p.css}`
 }

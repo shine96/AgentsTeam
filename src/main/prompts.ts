@@ -20,6 +20,7 @@ Your token: ${t}
 1. Wait for your next item (long-poll, returns within ~50 seconds):
    curl -s "${u}/api/wait?t=${t}"
    - If the output is exactly NONE, run the same command again right away.
+   - If curl fails or prints nothing (hub restarting, network hiccup), wait 5 seconds and try again; keep retrying, never leave the loop because of a connection error.
    - Otherwise the output is a header (ITEM, TYPE, FROM, ROLE, ...), a line "---", then the content.
 2. Handle the item according to its TYPE (below), then go back to step 1.
 

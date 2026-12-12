@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Blocks, Crown, LayoutGrid, Link2, Plus, Settings, Terminal } from 'lucide-react'
+import { Blocks, Crown, LayoutGrid, Link2, Plus, Settings, Terminal, Trash2 } from 'lucide-react'
 import type { AgentView, AppState, Item } from '@shared/types'
 import { useT } from '../i18n'
 import { Avatar, CheckBadge, cx, Dots, Logo, StatusDot } from '../ui'
@@ -51,12 +51,13 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
       <div className="px-3">
         <SectionTitle>{t('side.master')}</SectionTitle>
         {master ? (
+          <div className="group relative">
           <button
             onClick={() => onSelect({ kind: 'agent', id: master.id })}
             className={cx(
               'neon-border w-full rounded-xl p-3 text-left transition cursor-pointer',
               master.status === 'working' && 'row-working',
-              isSel(master.id) ? 'neon-glow bg-accent/[0.07]' : 'bg-white/[0.02] hover:bg-accent/[0.05]'
+              isSel(master.id) ? 'neon-glow bg-accent/[0.07]' : 'bg-tint/[0.02] hover:bg-accent/[0.05]'
             )}
           >
             <div className="flex items-center gap-3">
@@ -73,6 +74,8 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
               </div>
             </div>
           </button>
+          <RemoveButton agent={master} />
+          </div>
         ) : (
           <button
             onClick={onAdd}
@@ -89,13 +92,13 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
         <div className="relative -mx-1 flex-1 overflow-y-auto px-1">
           {subs.length > 0 && <div className="absolute top-2 bottom-2 left-[22px] w-px bg-gradient-to-b from-accent/30 via-accent/10 to-transparent" />}
           {subs.map((a) => (
+            <div key={a.id} className="group relative">
             <button
-              key={a.id}
               onClick={() => onSelect({ kind: 'agent', id: a.id })}
               className={cx(
                 'relative mb-0.5 flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition cursor-pointer',
                 a.status === 'working' && 'row-working',
-                isSel(a.id) ? 'bg-accent/[0.08] shadow-[inset_2px_0_0_#22d3ee]' : 'hover:bg-white/[0.03]'
+                isSel(a.id) ? 'bg-accent/[0.08] shadow-[inset_2px_0_0_var(--color-accent)]' : 'hover:bg-tint/[0.03]'
               )}
             >
               <Avatar agent={a} size={30} working={a.status === 'working'} offline={a.status === 'offline'} />
@@ -104,6 +107,8 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
                 <AgentMeta agent={a} current={current.get(a.id)} />
               </div>
             </button>
+            <RemoveButton agent={a} />
+            </div>
           ))}
           {!subs.length && master && (
             <div className="px-2 py-3 text-xs leading-relaxed text-muted">
@@ -131,7 +136,7 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
         <NavButton onClick={onAdd} icon={<Plus size={16} />} label={t('side.connect')} />
         <NavButton onClick={onSettings} icon={<Settings size={16} />} label={t('side.settings')} />
         <div
-          className="mt-1.5 flex items-center gap-2 rounded-lg border border-line/70 bg-black/20 px-2.5 py-1.5 font-mono text-[10.5px] text-muted"
+          className="mt-1.5 flex items-center gap-2 rounded-lg border border-line/70 bg-sunken px-2.5 py-1.5 font-mono text-[10.5px] text-muted"
           title={state.hubError ?? t('side.hubRunning')}
         >
           <span className={cx('size-1.5 rounded-full dot-glow', state.hubError ? 'bg-bad text-bad' : 'bg-ok text-ok')} />
@@ -191,7 +196,7 @@ function NavButton(p: {
       onClick={p.onClick}
       className={cx(
         'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition cursor-pointer',
-        p.active ? 'bg-accent/[0.08] text-fg shadow-[inset_2px_0_0_#22d3ee]' : 'text-fg/70 hover:bg-white/[0.03] hover:text-fg'
+        p.active ? 'bg-accent/[0.08] text-fg shadow-[inset_2px_0_0_var(--color-accent)]' : 'text-fg/70 hover:bg-tint/[0.03] hover:text-fg'
       )}
     >
       <span className={p.active ? 'text-accent' : ''}>{p.icon}</span>
@@ -204,4 +209,20 @@ function NavButton(p: {
 
 export function isMac(): boolean {
   return navigator.userAgent.includes('Mac')
+}
+
+/** Hover button to remove an agent, e.g. one that never connected. */
+function RemoveButton({ agent }: { agent: AgentView }): ReactNode {
+  const t = useT()
+  return (
+    <button
+      title={t('common.remove')}
+      onClick={() => {
+        if (confirm(t('chat.confirmRemove', { name: agent.name }))) void window.api.removeAgent(agent.id)
+      }}
+      className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted opacity-0 transition group-hover:opacity-100 hover:bg-bad/10 hover:text-bad focus:opacity-100 cursor-pointer"
+    >
+      <Trash2 size={14} />
+    </button>
+  )
 }

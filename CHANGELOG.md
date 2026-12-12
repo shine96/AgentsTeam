@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Theme plugins: install a theme from a folder with a `theme.json` (+ optional `theme.css`) in Settings → Theme → Import theme. See [docs/theme-plugins.md](docs/theme-plugins.md) and the example in `examples/themes/sakura`.
+- Limited-time Christmas theme (Dec 1 – Jan 6) with snowfall and a string of lights, shipped as a built-in theme plugin.
+- Themes: Dark, Light, Midnight and Forest, or follow the system (Settings → Theme). The Windows/Linux title bar follows the theme.
+- HTML preview: ```html code blocks and full HTML replies show a live, sandboxed preview with a code view and “Open in browser”.
+- Delete an agent straight from the sidebar (hover) or from its “waiting to connect” card, e.g. one that never connected.
+
+### Changed
+
+- The chat and Skills & MCP pages use the full width of the window.
+
+### Fixed
+
+- Connectivity checks no longer wait forever: a check the agent never picks up fails after 90 s, an unanswered one after 3 minutes. Failed checks are retried automatically (30 s, 1, 2, 4 … up to 10 minutes), and an offline agent is checked again as soon as it reconnects.
+- The join prompt tells agents to keep retrying when the hub is unreachable instead of leaving the loop.
+- Update checks no longer fail while a new release is still being published; it counts as “no update yet”.
+- macOS: unsigned builds cannot install updates in place, so a new version is now offered as a download (“Open downloads”) instead of failing after the download. Update errors are shortened to one line.
+
 ## [0.01.003] - 2026-12-12
 
 ### Added

@@ -17,7 +17,8 @@ export const DEFAULT_SETTINGS: Settings = {
   port: 7788,
   lan: false,
   language: 'system',
-  autoUpdate: true
+  autoUpdate: true,
+  theme: 'dark'
 }
 
 /** Keep at most this many items on disk (oldest finished items are dropped). */

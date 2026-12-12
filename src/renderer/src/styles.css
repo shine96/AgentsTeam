@@ -12,6 +12,11 @@
   --color-ok: #34f5c5;
   --color-warn: #fbbf24;
   --color-bad: #fb7185;
+  /* Surfaces that differ per theme */
+  --color-field: #070b15;
+  --color-sunken: rgba(0, 0, 0, 0.2);
+  --color-tint: #ffffff;
+  --color-overlay: #02040a;
   /* CJK fallbacks are listed explicitly: without them Windows renders
      Chinese/Japanese inside these stacks with SimSun, which looks blurry. */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
@@ -21,6 +26,128 @@
   /* Rounded face (bundled Nunito) for HUD labels. */
   --font-round: 'Nunito Variable', 'PingFang SC', 'Hiragino Maru Gothic ProN', 'Hiragino Sans',
     'Microsoft YaHei UI', 'Microsoft YaHei', 'Yu Gothic UI', 'Meiryo', sans-serif;
+}
+
+/* ---------------------------------------------------------------- themes
+   Dark is the default (values above). Each theme overrides the palette and
+   the decorative variables below. */
+:root {
+  color-scheme: dark;
+  --glow-1: rgba(139, 92, 246, 0.16);
+  --glow-2: rgba(34, 211, 238, 0.12);
+  --grid: rgba(103, 232, 249, 0.035);
+  --glass-a: rgba(15, 22, 38, 0.72);
+  --glass-b: rgba(9, 13, 24, 0.62);
+  --glass-strong-a: rgba(20, 30, 52, 0.9);
+  --glass-strong-b: rgba(13, 19, 34, 0.88);
+  --glass-line: rgba(103, 232, 249, 0.1);
+  --glass-strong-line: rgba(103, 232, 249, 0.14);
+  --neon-a: #67e8f9;
+  --neon-b: #a78bfa;
+  --hud: rgba(103, 232, 249, 0.78);
+  --thumb: rgba(103, 232, 249, 0.14);
+  --avatar-a: #0f1a2e;
+  --avatar-b: #070b15;
+  --logo-core: #081221;
+  --code-bg: rgba(0, 0, 0, 0.38);
+  --code-fg: #dbeafe;
+  --code-inline: #a5f3fc;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #f4f7fb;
+  --color-panel: #ffffff;
+  --color-panel-2: #eef2f8;
+  --color-line: #d9e1ec;
+  --color-muted: #5b6b85;
+  --color-fg: #0f1b2d;
+  --color-accent: #0891b2;
+  --color-accent-2: #7c3aed;
+  --color-ok: #059669;
+  --color-warn: #d97706;
+  --color-bad: #e11d48;
+  --color-field: #ffffff;
+  --color-sunken: rgba(15, 23, 42, 0.04);
+  --color-tint: #0f172a;
+  --color-overlay: #0f172a;
+  --glow-1: rgba(139, 92, 246, 0.1);
+  --glow-2: rgba(8, 145, 178, 0.08);
+  --grid: rgba(15, 23, 42, 0.04);
+  --glass-a: rgba(255, 255, 255, 0.86);
+  --glass-b: rgba(248, 250, 253, 0.8);
+  --glass-strong-a: rgba(255, 255, 255, 0.97);
+  --glass-strong-b: rgba(250, 252, 255, 0.95);
+  --glass-line: rgba(15, 23, 42, 0.09);
+  --glass-strong-line: rgba(15, 23, 42, 0.12);
+  --neon-a: #0891b2;
+  --neon-b: #7c3aed;
+  --hud: #0e7490;
+  --thumb: rgba(15, 23, 42, 0.16);
+  --avatar-a: #ffffff;
+  --avatar-b: #eef2f8;
+  --logo-core: #e6f6fb;
+  --code-bg: #f1f5f9;
+  --code-fg: #0f1b2d;
+  --code-inline: #0e7490;
+}
+
+:root[data-theme='midnight'] {
+  --color-bg: #0b0716;
+  --color-panel: #120c24;
+  --color-panel-2: #1a1233;
+  --color-line: #2a2048;
+  --color-muted: #9488b8;
+  --color-fg: #f1ecff;
+  --color-accent: #c084fc;
+  --color-accent-2: #f472b6;
+  --color-field: #0e0920;
+  --glow-1: rgba(244, 114, 182, 0.14);
+  --glow-2: rgba(192, 132, 252, 0.14);
+  --grid: rgba(192, 132, 252, 0.04);
+  --glass-a: rgba(26, 18, 51, 0.72);
+  --glass-b: rgba(15, 10, 32, 0.62);
+  --glass-strong-a: rgba(32, 22, 62, 0.92);
+  --glass-strong-b: rgba(20, 14, 42, 0.9);
+  --glass-line: rgba(192, 132, 252, 0.14);
+  --glass-strong-line: rgba(192, 132, 252, 0.2);
+  --neon-a: #c084fc;
+  --neon-b: #f472b6;
+  --hud: rgba(216, 180, 254, 0.82);
+  --thumb: rgba(192, 132, 252, 0.2);
+  --avatar-a: #1d1438;
+  --avatar-b: #0e0920;
+  --logo-core: #160e2c;
+  --code-inline: #f0abfc;
+}
+
+:root[data-theme='forest'] {
+  --color-bg: #050d0b;
+  --color-panel: #0a1713;
+  --color-panel-2: #0f201b;
+  --color-line: #183229;
+  --color-muted: #7fa396;
+  --color-fg: #e6fff6;
+  --color-accent: #34d399;
+  --color-accent-2: #a3e635;
+  --color-field: #07120f;
+  --glow-1: rgba(163, 230, 53, 0.1);
+  --glow-2: rgba(52, 211, 153, 0.12);
+  --grid: rgba(52, 211, 153, 0.035);
+  --glass-a: rgba(12, 28, 23, 0.72);
+  --glass-b: rgba(7, 18, 15, 0.62);
+  --glass-strong-a: rgba(16, 36, 30, 0.92);
+  --glass-strong-b: rgba(10, 24, 20, 0.9);
+  --glass-line: rgba(52, 211, 153, 0.12);
+  --glass-strong-line: rgba(52, 211, 153, 0.18);
+  --neon-a: #34d399;
+  --neon-b: #a3e635;
+  --hud: rgba(110, 231, 183, 0.8);
+  --thumb: rgba(52, 211, 153, 0.18);
+  --avatar-a: #10251f;
+  --avatar-b: #07120f;
+  --logo-core: #0a1c17;
+  --code-inline: #6ee7b7;
 }
 
 html,
@@ -37,10 +164,10 @@ body {
   user-select: none;
   background-color: var(--color-bg);
   background-image:
-    radial-gradient(900px 600px at 85% -10%, rgba(139, 92, 246, 0.16), transparent 60%),
-    radial-gradient(800px 500px at 20% 110%, rgba(34, 211, 238, 0.12), transparent 60%),
-    linear-gradient(rgba(103, 232, 249, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(103, 232, 249, 0.035) 1px, transparent 1px);
+    radial-gradient(900px 600px at 85% -10%, var(--glow-1), transparent 60%),
+    radial-gradient(800px 500px at 20% 110%, var(--glow-2), transparent 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size:
     auto,
     auto,
@@ -52,7 +179,7 @@ body {
   user-select: text;
 }
 ::selection {
-  background: rgba(34, 211, 238, 0.3);
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
 
 .drag {
@@ -64,14 +191,14 @@ body {
 
 /* Glass surfaces */
 .glass {
-  background: linear-gradient(180deg, rgba(15, 22, 38, 0.72), rgba(9, 13, 24, 0.62));
+  background: linear-gradient(180deg, var(--glass-a), var(--glass-b));
   backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(103, 232, 249, 0.1);
+  border: 1px solid var(--glass-line);
 }
 .glass-strong {
-  background: linear-gradient(180deg, rgba(20, 30, 52, 0.9), rgba(13, 19, 34, 0.88));
+  background: linear-gradient(180deg, var(--glass-strong-a), var(--glass-strong-b));
   backdrop-filter: blur(18px);
-  border: 1px solid rgba(103, 232, 249, 0.14);
+  border: 1px solid var(--glass-strong-line);
 }
 
 /* Gradient hairline border that glows */
@@ -84,7 +211,12 @@ body {
   inset: 0;
   padding: 1px;
   border-radius: inherit;
-  background: linear-gradient(135deg, rgba(103, 232, 249, 0.85), rgba(103, 232, 249, 0.05) 45%, rgba(167, 139, 250, 0.85));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--neon-a) 85%, transparent),
+    color-mix(in srgb, var(--neon-a) 5%, transparent) 45%,
+    color-mix(in srgb, var(--neon-b) 85%, transparent)
+  );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -94,28 +226,28 @@ body {
 }
 .neon-glow {
   box-shadow:
-    0 0 0 1px rgba(34, 211, 238, 0.08),
-    0 8px 40px -12px rgba(34, 211, 238, 0.35),
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 8%, transparent),
+    0 8px 40px -12px color-mix(in srgb, var(--color-accent) 35%, transparent),
     0 0 60px -30px rgba(167, 139, 250, 0.6);
 }
 
 .btn-neon {
-  background: linear-gradient(135deg, #22d3ee, #818cf8 60%, #a78bfa);
+  background: linear-gradient(135deg, var(--neon-a), color-mix(in srgb, var(--neon-a), var(--neon-b)) 60%, var(--neon-b));
   color: #04111d;
   font-weight: 600;
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.12) inset,
-    0 6px 24px -8px rgba(34, 211, 238, 0.7);
+    0 6px 24px -8px color-mix(in srgb, var(--color-accent) 70%, transparent);
 }
 .btn-neon:hover {
   filter: brightness(1.1);
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.2) inset,
-    0 8px 30px -6px rgba(34, 211, 238, 0.85);
+    0 8px 30px -6px color-mix(in srgb, var(--color-accent) 85%, transparent);
 }
 
 .text-neon {
-  background: linear-gradient(90deg, #67e8f9, #a78bfa);
+  background: linear-gradient(90deg, var(--neon-a), var(--neon-b));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -128,7 +260,7 @@ body {
   font-weight: 650;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(103, 232, 249, 0.78);
+  color: var(--hud);
 }
 
 .hex {
@@ -141,7 +273,7 @@ body {
 
 input,
 textarea {
-  caret-color: #67e8f9;
+  caret-color: var(--color-accent);
 }
 
 ::-webkit-scrollbar {
@@ -149,7 +281,7 @@ textarea {
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(103, 232, 249, 0.14);
+  background: var(--thumb);
   border-radius: 8px;
 }
 ::-webkit-scrollbar-track {
@@ -187,7 +319,7 @@ textarea {
   top: 0;
   bottom: 0;
   width: 33%;
-  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.12), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--neon-a) 12%, transparent), transparent);
   animation: scan 2.4s linear infinite;
 }
 
@@ -274,7 +406,7 @@ textarea {
 .row-working {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(90deg, rgba(251, 191, 36, 0.07), rgba(34, 211, 238, 0.03) 60%, transparent);
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.07), color-mix(in srgb, var(--color-accent) 3%, transparent) 60%, transparent);
 }
 .row-working::before {
   content: '';
@@ -294,7 +426,7 @@ textarea {
   top: 0;
   bottom: 0;
   width: 40%;
-  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.1), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--neon-a) 10%, transparent), transparent);
   animation: scan 2.2s linear infinite;
   pointer-events: none;
 }
@@ -393,7 +525,7 @@ textarea {
   margin: 0.2em 0;
 }
 .md li::marker {
-  color: rgba(103, 232, 249, 0.7);
+  color: color-mix(in srgb, var(--color-accent) 75%, transparent);
 }
 .md ul.contains-task-list {
   list-style: none;
@@ -407,7 +539,7 @@ textarea {
 .md a {
   color: var(--color-accent);
   text-decoration: underline;
-  text-decoration-color: rgba(34, 211, 238, 0.35);
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
   text-underline-offset: 2px;
 }
 .md a:hover {
@@ -422,14 +554,14 @@ textarea {
   font-size: 0.88em;
   padding: 0.1em 0.38em;
   border-radius: 5px;
-  background: rgba(34, 211, 238, 0.08);
-  border: 1px solid rgba(34, 211, 238, 0.14);
-  color: #a5f3fc;
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--code-inline);
 }
 .md pre {
   padding: 0.8em 1em;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.38);
+  background: var(--code-bg);
   border: 1px solid var(--color-line);
   overflow-x: auto;
   line-height: 1.5;
@@ -438,12 +570,12 @@ textarea {
   padding: 0;
   border: 0;
   background: none;
-  color: #dbeafe;
+  color: var(--code-fg);
   font-size: 0.85em;
 }
 .md blockquote {
   padding-left: 0.9em;
-  border-left: 2px solid rgba(167, 139, 250, 0.5);
+  border-left: 2px solid color-mix(in srgb, var(--color-accent-2) 50%, transparent);
   color: var(--color-muted);
 }
 .md hr {
@@ -464,7 +596,7 @@ textarea {
   text-align: left;
 }
 .md th {
-  background: rgba(34, 211, 238, 0.06);
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
   font-weight: 600;
 }
 .md img {

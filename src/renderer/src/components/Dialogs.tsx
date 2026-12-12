@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy, Link2, RefreshCw, Terminal } from 'lucide-react'
+import { Check, Copy, FolderInput, Link2, RefreshCw, Terminal, X } from 'lucide-react'
 import { displayVersion, LANGS, type LangSetting, type MessageKey } from '@shared/i18n'
-import type { AgentKind, AgentView, AppState, CliConfig } from '@shared/types'
+import type { AgentKind, AgentView, AppState, CliConfig, ThemeSetting } from '@shared/types'
 import { useT } from '../i18n'
 import { Button, cx, Field, inputCls, joinArgs, Modal, splitArgs } from '../ui'
 
@@ -247,7 +247,7 @@ function KindCard(p: { active: boolean; onClick: () => void; icon: ReactNode; ti
       onClick={p.onClick}
       className={cx(
         'rounded-xl border p-3.5 text-left transition cursor-pointer',
-        p.active ? 'border-accent/50 bg-accent/[0.08] shadow-[0_0_24px_-8px_rgba(34,211,238,.6)]' : 'border-line hover:border-accent/25 hover:bg-white/[0.02]'
+        p.active ? 'border-accent/50 bg-accent/[0.08] shadow-[0_0_24px_-8px_rgba(34,211,238,.6)]' : 'border-line hover:border-accent/25 hover:bg-tint/[0.02]'
       )}
     >
       <div className={cx('mb-1 flex items-center gap-2 font-medium', p.active && 'text-accent')}>
@@ -279,7 +279,7 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
       <p className="mb-3 text-sm text-muted">
         {t('prompt.desc')}
       </p>
-      <pre className="selectable max-h-[46vh] overflow-auto whitespace-pre-wrap rounded-xl border border-accent/15 bg-[#03060c] p-4 font-mono text-xs leading-relaxed text-accent/85 shadow-[inset_0_0_40px_rgba(34,211,238,.05)]">
+      <pre className="selectable max-h-[46vh] overflow-auto whitespace-pre-wrap rounded-xl border border-accent/15 bg-field p-4 font-mono text-xs leading-relaxed text-accent/85 shadow-[inset_0_0_40px_rgba(34,211,238,.05)]">
         {prompt}
       </pre>
       <div className="mt-4 flex justify-end gap-2">
@@ -292,6 +292,14 @@ export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: ()
     </Modal>
   )
 }
+
+const THEMES: { id: ThemeSetting; swatch: [string, string] }[] = [
+  { id: 'system', swatch: ['#f4f7fb', '#05070d'] },
+  { id: 'dark', swatch: ['#05070d', '#22d3ee'] },
+  { id: 'light', swatch: ['#f4f7fb', '#0891b2'] },
+  { id: 'midnight', swatch: ['#0b0716', '#c084fc'] },
+  { id: 'forest', swatch: ['#050d0b', '#34d399'] }
+]
 
 export function SettingsDialog({ state, onClose }: { state: AppState; onClose: () => void }): ReactNode {
   const t = useT()
@@ -317,6 +325,8 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         return t('update.checking')
       case 'none':
         return t('update.none')
+      case 'available':
+        return t('update.available', { v: displayVersion(u.version) })
       case 'downloading':
         return t('update.downloading', { v: displayVersion(u.version), p: u.percent })
       case 'ready':
@@ -351,6 +361,60 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         </div>
       </Field>
 
+      <Field label={t('settings.theme')}>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            ...THEMES.map((th) => ({ id: th.id, label: t(`theme.${th.id}` as MessageKey), swatch: th.swatch, plugin: undefined })),
+            ...state.themes
+              .filter((p) => p.available)
+              .map((p) => ({ id: p.id, label: p.name[state.lang] ?? p.name.en, swatch: p.swatch, plugin: p }))
+          ].map((th) => (
+            <div key={th.id} className="group relative">
+              <button
+                onClick={() => void window.api.updateSettings({ theme: th.id })}
+                className={cx(
+                  'flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer',
+                  (state.settings.theme ?? 'dark') === th.id
+                    ? 'border-accent/50 bg-accent/10 text-accent'
+                    : 'border-line text-muted hover:text-fg'
+                )}
+              >
+                <span
+                  className="size-3.5 rounded-full border border-line"
+                  style={{ background: `linear-gradient(135deg, ${th.swatch[0]} 50%, ${th.swatch[1]} 50%)` }}
+                />
+                {th.label}
+                {th.plugin?.window && (
+                  <span className="rounded bg-bad/15 px-1 text-[10px] font-medium text-bad">{t('theme.limited')}</span>
+                )}
+              </button>
+              {th.plugin && !th.plugin.builtin && (
+                <button
+                  title={t('common.delete')}
+                  onClick={() => {
+                    if (confirm(t('theme.confirmRemove', { name: th.label }))) void window.api.removeTheme(th.id)
+                  }}
+                  className="absolute -top-1.5 -right-1.5 hidden size-4 place-items-center rounded-full border border-line bg-panel text-muted group-hover:grid hover:text-bad cursor-pointer"
+                >
+                  <X size={10} />
+                </button>
+              )}
+            </div>
+          ))}
+          <button
+            onClick={() => {
+              void window.api
+                .importThemes()
+                .then((n) => n && alert(t('theme.imported', { n })))
+                .catch((e: unknown) => alert(e instanceof Error ? e.message : String(e)))
+            }}
+            className="flex items-center gap-1.5 rounded-lg border border-dashed border-line px-3 py-1.5 text-sm text-muted hover:border-accent/40 hover:text-fg cursor-pointer"
+          >
+            <FolderInput size={14} /> {t('theme.import')}
+          </button>
+        </div>
+      </Field>
+
       <Field label={t('settings.port')} hint={state.hubError ?? t('settings.address', { url: state.hubUrl })}>
         <input
           type="number"
@@ -362,7 +426,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
         />
       </Field>
       <label className="mb-5 flex cursor-pointer items-start gap-3">
-        <input type="checkbox" checked={lan} onChange={(e) => setLan(e.target.checked)} className="mt-1 accent-cyan-400" />
+        <input type="checkbox" checked={lan} onChange={(e) => setLan(e.target.checked)} className="mt-1 accent-[var(--color-accent)]" />
         <div>
           <div className="text-sm">{t('settings.lan')}</div>
           <div className="text-xs text-muted">{t('settings.lanHint')}</div>
@@ -379,7 +443,7 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
             type="checkbox"
             checked={autoUpdate}
             onChange={(e) => setAutoUpdate(e.target.checked)}
-            className="mt-1 accent-cyan-400"
+            className="mt-1 accent-[var(--color-accent)]"
           />
           <div>
             <div className="text-sm">{t('settings.autoUpdate')}</div>

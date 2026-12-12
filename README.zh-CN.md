@@ -118,6 +118,8 @@ npm run dist    # 为当前平台打包安装程序
 - [x] 界面支持中文、英文、日文
 - [x] 自动更新，并在 Agent 执行任务时暂缓
 - [x] 回复内容的 Markdown 渲染
+- [x] HTML 预览
+- [x] 皮肤主题与[主题插件](docs/theme-plugins.zh-CN.md)
 - [ ] 托管 CLI Agent 的实时流式输出
 - [ ] 按 Agent 分配技能和 MCP 工具的权限
 - [ ] 任务依赖与团队长期记忆

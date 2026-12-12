@@ -1,0 +1,27 @@
+{
+  "id": "sakura",
+  "name": { "zh": "樱花", "en": "Sakura", "ja": "桜" },
+  "base": "light",
+  "swatch": ["#fff1f5", "#db2777"],
+  "titleBar": { "color": "#fff5f8", "symbolColor": "#9d174d" },
+  "vars": {
+    "--color-bg": "#fff5f8",
+    "--color-panel": "#ffffff",
+    "--color-line": "#f6d5e1",
+    "--color-muted": "#8a6573",
+    "--color-fg": "#3b1022",
+    "--color-accent": "#db2777",
+    "--color-accent-2": "#9333ea",
+    "--color-field": "#ffffff",
+    "--glow-1": "rgba(236, 72, 153, 0.12)",
+    "--glow-2": "rgba(147, 51, 234, 0.08)",
+    "--grid": "rgba(219, 39, 119, 0.05)",
+    "--glass-line": "rgba(219, 39, 119, 0.14)",
+    "--neon-a": "#ec4899",
+    "--neon-b": "#9333ea",
+    "--hud": "#be185d",
+    "--thumb": "rgba(219, 39, 119, 0.2)",
+    "--logo-core": "#fde7ef",
+    "--code-inline": "#be185d"
+  }
+}

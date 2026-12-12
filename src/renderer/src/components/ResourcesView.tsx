@@ -82,7 +82,7 @@ export function ResourcesView({ state }: { state: AppState }): ReactNode {
       </header>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-4xl space-y-2.5 p-6">
+        <div className="w-full space-y-2.5 px-8 py-6">
           {notice && (
             <div className="rise rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-accent">{notice}</div>
           )}
@@ -245,7 +245,7 @@ function McpCard({ server, onEdit }: { server: McpServerView; onEdit: () => void
           {server.tools.length ? (
             <div className="grid gap-1.5 sm:grid-cols-2">
               {server.tools.map((tool) => (
-                <div key={tool.name} className="rounded-lg border border-line/70 bg-black/20 px-2.5 py-2">
+                <div key={tool.name} className="rounded-lg border border-line/70 bg-sunken px-2.5 py-2">
                   <div className="font-mono text-[12px] text-accent">{tool.name}</div>
                   <div className="line-clamp-2 text-[12px] text-muted">{tool.description}</div>
                 </div>

@@ -50,7 +50,7 @@ function Card({ task, from, to }: { task: Item; from: string; to?: { id: string;
   return (
     <div
       className={cx(
-        'selectable rise rounded-lg border border-line bg-[#070b15]/80 p-3 text-[13px] transition hover:border-accent/30',
+        'selectable rise rounded-lg border border-line bg-field/80 p-3 text-[13px] transition hover:border-accent/30',
         task.status === 'delivered' && 'row-working border-warn/25'
       )}
     >

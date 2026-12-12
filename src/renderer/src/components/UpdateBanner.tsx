@@ -17,7 +17,7 @@ export function UpdateBanner({ update }: { update: UpdateState }): ReactNode {
 
   // "Later" hides the banner for this version; it installs on quit.
   if (hidden && hidden === `${status}:${v}`) return null
-  if (status !== 'ready' && status !== 'installing' && status !== 'error') return null
+  if (status !== 'ready' && status !== 'installing' && status !== 'error' && status !== 'available') return null
 
   const later = (): void => setHidden(`${status}:${v}`)
 
@@ -35,6 +35,16 @@ export function UpdateBanner({ update }: { update: UpdateState }): ReactNode {
     actions = (
       <>
         <Button onClick={() => void window.api.openReleases()}>
+          <ExternalLink size={14} /> {t('update.openReleases')}
+        </Button>
+        <IconClose onClick={later} />
+      </>
+    )
+  } else if (status === 'available') {
+    text = t('update.available', { v })
+    actions = (
+      <>
+        <Button variant="primary" onClick={() => void window.api.openReleases()}>
           <ExternalLink size={14} /> {t('update.openReleases')}
         </Button>
         <IconClose onClick={later} />
