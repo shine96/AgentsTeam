@@ -114,7 +114,11 @@ export class Team extends EventEmitter {
    */
   private online(a: Agent): boolean {
     // A connection that answers checks wrongly is not the agent itself.
-    if (a.check?.wrongReply) return false
+    return this.reachable(a) && !a.check?.wrongReply
+  }
+
+  /** Something is talking to the hub with the agent's token. */
+  private reachable(a: Agent): boolean {
     return (this.conns.get(a.id) ?? 0) > 0 || Date.now() - a.lastSeen < ONLINE_WINDOW_MS
   }
 
@@ -214,7 +218,10 @@ export class Team extends EventEmitter {
   }
 
   touch(a: Agent): void {
-    const wasOffline = !this.online(a)
+    // Only a real reconnect counts here. Going by online() would send a new
+    // check on every request of an agent flagged for a wrong answer, and
+    // checks jump the queue, so its messages would never be delivered.
+    const wasOffline = !this.reachable(a)
     a.lastSeen = Date.now()
     if (!wasOffline) return
     this.changed()
@@ -335,7 +342,7 @@ export class Team extends EventEmitter {
     for (const a of this.agents) {
       const c = a.check
       if (c?.status !== 'failed' || !c.retryAt || c.retryAt > now) continue
-      if (this.status(a) === 'offline') continue
+      if (a.kind === 'prompt' && !this.reachable(a)) continue
       this.verify(a.id, false)
     }
   }

@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Messages stayed queued forever after an agent answered a link check wrongly: every request sent it a new check, which jumped ahead of the messages. Checks are now only resent on a real reconnect or on the retry schedule.
+
 ## [0.01.007] - 2026-12-12
 
 ### Fixed
