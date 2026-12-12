@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowUp, ChevronDown, ChevronRight, Copy, Crown, Pencil, Radio, Square, Trash2 } from 'lucide-react'
-import type { AgentView, AppState, Item } from '@shared/types'
+import { ArrowUp, ArrowUpCircle, ChevronDown, ChevronRight, Copy, Crown, Pencil, Radio, Square, Trash2 } from 'lucide-react'
+import { PROTOCOL_VERSION, type AgentView, type AppState, type Item } from '@shared/types'
 import { useT } from '../i18n'
 import { Markdown } from './Markdown'
-import { Avatar, CheckBadge, Button, cx, ItemBadge, StatusDot, timeAgo } from '../ui'
+import { Avatar, Button, CheckBadge, ItemBadge, ProtocolBadge, StatusDot, cx, timeAgo } from '../ui'
 
 interface Props {
   state: AppState
@@ -32,7 +32,7 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <header className="drag flex items-center gap-3 border-b border-line/80 bg-bg/40 px-6 py-3.5 backdrop-blur">
+      <header className="@container drag flex items-center gap-3 border-b border-line/80 bg-bg/40 px-6 py-3.5 backdrop-blur">
         <Avatar agent={agent} size={36} working={agent.status === 'working'} offline={agent.status === 'offline'} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -43,11 +43,17 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted">
+          <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted">
             <StatusDot status={agent.status} />
             {t(`status.${agent.status}`)}
             <span className="opacity-40">·</span>
             <CheckBadge agent={agent} withText />
+            {agent.kind === 'prompt' && (agent.protocol ?? 1) < PROTOCOL_VERSION && agent.lastSeen > 0 && (
+              <>
+                <span className="opacity-40">·</span>
+                <ProtocolBadge agent={agent} />
+              </>
+            )}
             {agent.description && <span className="truncate">· {agent.description}</span>}
           </div>
         </div>
@@ -57,16 +63,25 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
             disabled={agent.check?.status === 'pending'}
             title={t('check.run')}
           >
-            <Radio size={15} /> {t('check.run')}
+            <Radio size={15} /> <span className="hidden @4xl:inline">{t('check.run')}</span>
           </Button>
           {!agent.isMaster && (
-            <Button onClick={() => void window.api.setMaster(agent.id)}>
-              <Crown size={15} /> {t('chat.makeMaster')}
+            <Button onClick={() => void window.api.setMaster(agent.id)} title={t('chat.makeMaster')}>
+              <Crown size={15} /> <span className="hidden @4xl:inline">{t('chat.makeMaster')}</span>
+            </Button>
+          )}
+          {agent.kind === 'prompt' && (agent.protocol ?? 1) < PROTOCOL_VERSION && agent.lastSeen > 0 && (
+            <Button
+              onClick={() => void window.api.sendUpgrade(agent.id)}
+              disabled={agent.upgrade?.status === 'sent' && agent.upgrade.protocol === PROTOCOL_VERSION}
+              title={t('proto.resendHint')}
+            >
+              <ArrowUpCircle size={15} /> <span className="hidden @4xl:inline">{t('proto.resend')}</span>
             </Button>
           )}
           {agent.kind === 'prompt' && (
-            <Button onClick={onShowPrompt}>
-              <Copy size={15} /> {t('chat.joinPrompt')}
+            <Button onClick={onShowPrompt} title={t('chat.joinPrompt')}>
+              <Copy size={15} /> <span className="hidden @4xl:inline">{t('chat.joinPrompt')}</span>
             </Button>
           )}
           <Button onClick={onEdit} title={t('common.edit')}>
@@ -270,8 +285,9 @@ function Composer({ agent }: { agent: AgentView }): ReactNode {
 
   return (
     <div className="px-8 pb-5">
-      <div className="w-full">
-        <div className="glass-strong neon-border flex items-end gap-2 rounded-2xl px-4 py-3 transition focus-within:shadow-[0_0_0_3px_rgba(34,211,238,.10),0_10px_40px_-12px_rgba(34,211,238,.45)]">
+      <div className="relative mx-auto w-full max-w-3xl">
+        {/* Theme effects may pile snow on this edge. */}
+        <div data-snow-surface className="glass-strong neon-border flex items-end gap-2 rounded-2xl px-4 py-3 transition focus-within:shadow-[0_0_0_3px_rgba(34,211,238,.10),0_10px_40px_-12px_rgba(34,211,238,.45)]">
           <textarea
             ref={ref}
             value={text}

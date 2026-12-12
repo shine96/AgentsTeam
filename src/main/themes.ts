@@ -99,7 +99,7 @@ function toPlugin(m: ThemeManifest, builtin: boolean, now: Date): ThemePlugin {
     swatch: Array.isArray(m.swatch) && m.swatch.length === 2 ? m.swatch : ['#05070d', '#22d3ee'],
     vars,
     css: (m.css ?? '').replace(/<\/?style/gi, ''),
-    effects: (m.effects ?? []).filter((e) => e === 'snow'),
+    effects: (m.effects ?? []).filter((e) => e === 'snow' || e === 'snowdrift'),
     titleBar: m.titleBar,
     window: m.window,
     available: inWindow(m.window, now),

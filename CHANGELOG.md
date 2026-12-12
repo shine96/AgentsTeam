@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- HTML preview in a side pane: “Open on the right” shows the page next to the chat at full height, with preview/code, reload, open in browser and close. Drag its left edge to resize; the width is remembered. Toolbar and header buttons collapse to icons when space is tight.
+- Integration check after updates: join prompts now carry an integration version. When a connected agent still uses an older way of connecting, the hub sends it the current instructions once, asks it to compare and switch, and the app shows whether it did (with an “Update integration” button to resend).
+- Bridge connector: the hub serves a small stdio MCP bridge (`/bridge.mjs`, Node.js 18+) for clients that only run stdio MCP servers. It relays to the hub, so it never needs updating and reconnects when the hub restarts. See the “Bridge connector” tab of the join prompt.
+
+### Changed
+
+- Settings are grouped into categories (General, Appearance, Hub & network, Updates, Data) with a menu on the left. Theme and language are dropdowns; Appearance lists installed theme plugins with an import button.
+- Christmas theme: falling snow (three depth layers, gusty wind, sparkling flakes) lands on the top edge of the message box and piles up into soft drifts. When the pile is full, one of your agents, in a Santa hat, drives a snowplow across it, pushing a wave of snow and throwing clumps before tumbling off the end. Inspired by [SnowTale](https://github.com/zeyu-snowtale/SnowTale).
+- The message box is centered at a comfortable width instead of spanning the whole window.
+
+### Fixed
+
+- An agent counts as online while its long-poll connection is open, so an agent that is still connected is no longer shown as offline after a failed check, and checks are retried over that connection.
+- A message handed to a long-poll (HTTP or MCP) that had just disconnected is put back in the queue instead of being lost.
+
 ## [0.01.004] - 2026-12-12
 
 ### Added

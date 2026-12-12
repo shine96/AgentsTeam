@@ -39,6 +39,8 @@ const api: Api = {
   setInstallWhenIdle: call('setInstallWhenIdle') as Api['setInstallWhenIdle'],
   openReleases: call('openReleases') as Api['openReleases'],
   verifyAgent: call('verifyAgent') as Api['verifyAgent'],
+  sendUpgrade: call('sendUpgrade') as Api['sendUpgrade'],
+  getBridgeSetup: call('getBridgeSetup') as Api['getBridgeSetup'],
   createHtmlPreview: call('createHtmlPreview') as Api['createHtmlPreview'],
   openHtmlExternal: call('openHtmlExternal') as Api['openHtmlExternal'],
   importThemes: call('importThemes') as Api['importThemes'],

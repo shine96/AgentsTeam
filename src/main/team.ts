@@ -9,11 +9,14 @@ import type {
   NewAgentInput,
   Settings
 } from '@shared/types'
+import { PROTOCOL_VERSION } from '@shared/types'
 import { t } from './i18n'
 import type { Store } from './store'
 
 /** A prompt agent counts as online if it polled the hub within this window. */
 const ONLINE_WINDOW_MS = 90_000
+/** Upgrade instructions count as unanswered after this. */
+const UPGRADE_TIMEOUT_MS = 600_000
 /** A delivered connectivity check fails if no reply arrives in time. */
 const PING_TIMEOUT_MS = 180_000
 /** A check nobody picks up (agent not connected) fails after this. */
@@ -49,6 +52,8 @@ export class TeamError extends Error {
  */
 export class Team extends EventEmitter {
   private waiters = new Map<string, Waiter[]>()
+  /** Open long-poll connections per agent. */
+  private conns = new Map<string, number>()
 
   constructor(private store: Store) {
     super()
@@ -96,7 +101,28 @@ export class Team extends EventEmitter {
     const busy = this.items.some((i) => i.to === a.id && i.status === 'delivered' && isWork(i))
     if (busy) return 'working'
     if (a.kind === 'cli') return 'idle'
-    return Date.now() - a.lastSeen < ONLINE_WINDOW_MS ? 'idle' : 'offline'
+    return this.online(a) ? 'idle' : 'offline'
+  }
+
+  /**
+   * A prompt agent is online while it holds a long-poll connection open, or
+   * talked to the hub recently (between two polls it is busy handling an item).
+   */
+  private online(a: Agent): boolean {
+    return (this.conns.get(a.id) ?? 0) > 0 || Date.now() - a.lastSeen < ONLINE_WINDOW_MS
+  }
+
+  /** Track an open long-poll connection (GET /api/wait, MCP wait_for_item). */
+  connOpened(a: Agent): void {
+    this.touch(a)
+    this.conns.set(a.id, (this.conns.get(a.id) ?? 0) + 1)
+  }
+
+  connClosed(a: Agent): void {
+    const n = (this.conns.get(a.id) ?? 1) - 1
+    if (n > 0) this.conns.set(a.id, n)
+    else this.conns.delete(a.id)
+    a.lastSeen = Date.now()
   }
 
   /**
@@ -182,12 +208,53 @@ export class Team extends EventEmitter {
   }
 
   touch(a: Agent): void {
-    const wasOffline = Date.now() - a.lastSeen >= ONLINE_WINDOW_MS
+    const wasOffline = !this.online(a)
     a.lastSeen = Date.now()
     if (!wasOffline) return
     this.changed()
     // (Re)connected: check the link again unless a check is under way.
     if (a.check?.status !== 'pending') this.verify(a.id, true)
+  }
+
+  // ---------------------------------------------------- integration version
+
+  /** Builds the upgrade message (set by the app, which knows the hub URL). */
+  upgradeText: (a: Agent) => string = () => ''
+
+  /**
+   * Record how an agent talks to the hub. A prompt agent on an older curl
+   * integration is sent the current instructions once per protocol version
+   * (e.g. right after the app was updated and it reconnects).
+   */
+  noteClient(a: Agent, via: 'http' | 'mcp' | 'bridge', protocol: number): void {
+    // MCP and bridge clients get their tools from the hub: always current.
+    const v = via === 'http' ? protocol : PROTOCOL_VERSION
+    if (a.protocol !== v || a.via !== via) {
+      a.protocol = v
+      a.via = via
+      this.changed()
+    }
+    if (a.kind === 'prompt' && v < PROTOCOL_VERSION && a.upgrade?.protocol !== PROTOCOL_VERSION) {
+      this.sendUpgrade(a.id)
+    }
+  }
+
+  sendUpgrade(agentId: string): Item | null {
+    const a = this.agent(agentId)
+    if (!a) throw new TeamError(t('err.agentNotFound'), 404)
+    if (a.kind !== 'prompt') return null
+    const open = this.items.some(
+      (i) => i.to === a.id && i.type === 'upgrade' && (i.status === 'queued' || i.status === 'delivered')
+    )
+    if (open) return null
+    a.upgrade = { protocol: PROTOCOL_VERSION, status: 'sent', at: Date.now() }
+    return this.create('upgrade', 'hub', a.id, this.upgradeText(a))
+  }
+
+  private settleUpgrade(it: Item, status: 'done' | 'failed', reply?: string): void {
+    const a = this.agent(it.to)
+    if (!a?.upgrade) return
+    a.upgrade = { ...a.upgrade, status, at: Date.now(), reply: reply?.trim().slice(0, 300) }
   }
 
   // ------------------------------------------------------ connectivity check
@@ -238,6 +305,10 @@ export class Team extends EventEmitter {
   expireChecks(): void {
     const now = Date.now()
     for (const it of [...this.items]) {
+      if (it.type === 'upgrade' && it.status === 'delivered' && now - it.updatedAt > UPGRADE_TIMEOUT_MS) {
+        this.settleUpgrade(it, 'failed', t('check.timeout'))
+        this.finish(it, 'failed', t('check.timeout'))
+      }
       if (it.type !== 'ping') continue
       if (it.status === 'delivered' && now - it.updatedAt > PING_TIMEOUT_MS) {
         this.settleCheck(it, false, t('check.timeout'))
@@ -317,6 +388,7 @@ export class Team extends EventEmitter {
     // Connectivity checks jump the queue.
     const it =
       this.items.find((i) => i.to === agentId && i.status === 'queued' && i.type === 'ping') ??
+      this.items.find((i) => i.to === agentId && i.status === 'queued' && i.type === 'upgrade') ??
       this.items.find((i) => i.to === agentId && i.status === 'queued')
     if (!it) return null
     // Result notifications need no reply: they are done once delivered.
@@ -402,6 +474,7 @@ export class Team extends EventEmitter {
       const ok = text.toUpperCase().includes(`PONG ${code}`)
       this.settleCheck(it, ok, ok ? undefined : t('check.badReply', { reply: text.trim().slice(0, 200) }))
     }
+    if (it.type === 'upgrade') this.settleUpgrade(it, 'done', text)
     this.finish(it, 'done', text)
     return it
   }
@@ -409,6 +482,7 @@ export class Team extends EventEmitter {
   fail(agentId: string, itemId: string, reason: string): Item {
     const it = this.own(agentId, itemId)
     if (it.type === 'ping') this.settleCheck(it, false, reason)
+    if (it.type === 'upgrade') this.settleUpgrade(it, 'failed', reason)
     this.finish(it, 'failed', reason)
     return it
   }
@@ -417,6 +491,7 @@ export class Team extends EventEmitter {
     const it = this.item(itemId)
     if (!it || (it.status !== 'queued' && it.status !== 'delivered')) return
     if (it.type === 'ping') this.settleCheck(it, false, t('reason.cancelled'))
+    if (it.type === 'upgrade') this.settleUpgrade(it, 'failed', t('reason.cancelled'))
     this.finish(it, 'cancelled', t('reason.cancelled'))
     this.emit('cancel', it.id)
   }
@@ -452,5 +527,5 @@ export class Team extends EventEmitter {
 
 /** Items that count as work (not result notices or connectivity checks). */
 function isWork(i: Item): boolean {
-  return i.type !== 'result' && i.type !== 'ping'
+  return i.type !== 'result' && i.type !== 'ping' && i.type !== 'upgrade'
 }

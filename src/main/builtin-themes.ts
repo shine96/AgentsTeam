@@ -12,7 +12,7 @@ export const BUILTIN_THEME_PLUGINS: ThemeManifest[] = [
     swatch: ['#b91c1c', '#15803d'],
     // Limited time: only offered from December 1 to January 6.
     window: { from: '12-01', to: '01-06' },
-    effects: ['snow'],
+    effects: ['snow', 'snowdrift'],
     titleBar: { color: '#0b1210', symbolColor: '#fecaca' },
     vars: {
       '--color-bg': '#0b1210',

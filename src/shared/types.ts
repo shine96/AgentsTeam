@@ -32,6 +32,12 @@ export interface Agent {
   lastSeen: number
   /** Latest two-way connectivity check (hub → agent → hub). */
   check?: AgentCheck
+  /** Integration version the agent last used (1 = before versioning). */
+  protocol?: number
+  /** How it connects: the curl loop, MCP over HTTP, or the stdio bridge. */
+  via?: 'http' | 'mcp' | 'bridge'
+  /** Upgrade instructions sent after the integration changed. */
+  upgrade?: { protocol: number; status: 'sent' | 'done' | 'failed'; at: number; reply?: string }
 }
 
 export interface AgentCheck {
@@ -57,7 +63,16 @@ export interface AgentCheck {
  *  - `result`: notification to the assigner that a task finished.
  */
 /** `ping` is a connectivity check sent by the hub; it is not shown as work. */
-export type ItemType = 'user_message' | 'task' | 'result' | 'ping'
+/**
+ * Version of the way prompt agents talk to the hub (join prompt + HTTP API).
+ * Bump it when the join prompt changes in a way agents must pick up; agents
+ * on an older version are sent the new instructions. MCP and bridge clients
+ * get their tools from the hub and are always current.
+ */
+export const PROTOCOL_VERSION = 2
+
+/** `ping` is a connectivity check; `upgrade` carries new join instructions. */
+export type ItemType = 'user_message' | 'task' | 'result' | 'ping' | 'upgrade'
 
 export type ItemStatus = 'queued' | 'delivered' | 'done' | 'failed' | 'cancelled'
 
@@ -112,7 +127,7 @@ export interface ThemePlugin {
   /** Extra CSS, applied only while this theme is active. */
   css: string
   /** Decorative effects. */
-  effects: ('snow')[]
+  effects: ('snow' | 'snowdrift')[]
   /** Window-button bar colors on Windows/Linux. */
   titleBar?: { color: string; symbolColor: string }
   /** Yearly window "MM-DD" .. "MM-DD" (may wrap the new year). */
@@ -252,6 +267,10 @@ export interface Api {
   /** Install automatically once every agent is idle. */
   setInstallWhenIdle(on: boolean): Promise<void>
   openReleases(): Promise<void>
+  /** Send the current join instructions to an agent on an old integration. */
+  sendUpgrade(id: string): Promise<void>
+  /** Bridge connector setup for an agent: download command and MCP config. */
+  getBridgeSetup(id: string): Promise<{ download: string; config: string }>
   /** Send a connectivity check message to an agent. */
   verifyAgent(id: string): Promise<void>
   /** Register HTML for the sandboxed preview frame; returns its id. */

@@ -70,6 +70,11 @@ export class CliRunner {
       if (msg && msg.status === 'delivered' && msg.to === agent.id) await this.review(agent, msg)
       return
     }
+    if (it.type === 'upgrade') {
+      // Hosted CLIs are driven by the app itself and are always current.
+      if (it.status === 'delivered') this.team.reply(agent.id, it.id, 'UP TO DATE')
+      return
+    }
     if (it.type === 'ping') {
       // Connectivity check: the CLI only has to echo the code.
       const out = await this.run(agent, it, it.content)

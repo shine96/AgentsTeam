@@ -3,9 +3,10 @@ import { networkInterfaces } from 'node:os'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-import type { Agent } from '@shared/types'
+import type { Agent, Item } from '@shared/types'
 import { t } from './i18n'
 import type { McpGateway } from './mcp-gateway'
+import { BRIDGE_SOURCE } from './bridge'
 import { formatItem, rosterText, skillCatalog, toolCatalog } from './prompts'
 import type { SkillLibrary } from './skills'
 import { TeamError, type Team } from './team'
@@ -76,6 +77,9 @@ export class Hub {
     const agent = this.team.agentByToken(url.searchParams.get('t') ?? bearer)
     if (!agent) throw new TeamError('invalid token (the agent may have been removed)', 401)
     this.team.touch(agent)
+    // Which integration it uses: join prompts add v=<protocol> since v2.
+    const via = req.headers['x-agentsteam-bridge'] ? 'bridge' : url.pathname.startsWith('/mcp') ? 'mcp' : 'http'
+    this.team.noteClient(agent, via, Number(url.searchParams.get('v')) || 1)
     return agent
   }
 
@@ -86,6 +90,11 @@ export class Hub {
 
     if (path === '/') {
       send(res, 200, 'AgentsTeam hub is running. Paste the join prompt from the app into your agent.')
+      return
+    }
+    if (path === '/bridge.mjs') {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' })
+      res.end(BRIDGE_SOURCE)
       return
     }
     if (path === '/mcp') {
@@ -137,15 +146,8 @@ export class Hub {
     switch (`${req.method} ${path}`) {
       case 'GET /api/wait': {
         const sec = Math.min(Math.max(Number(q('timeout')) || 50, 1), MAX_WAIT_SEC)
-        const ac = new AbortController()
-        res.on('close', () => ac.abort())
-        const it = await team.wait(agent.id, sec * 1000, ac.signal)
-        if (it && res.destroyed) {
-          // The client went away before we could hand the item over.
-          team.requeue(it.id)
-          return
-        }
-        team.touch(agent)
+        const it = await this.longPoll(agent, sec, res)
+        if (!it && res.destroyed) return
         send(res, 200, it ? formatItem(team, it, agent, this.skills.enabled(), this.gateway.tools()) : 'NONE')
         return
       }
@@ -178,6 +180,30 @@ export class Hub {
     }
   }
 
+  /**
+   * Wait for the agent's next item while counting the open connection as
+   * "online". An item that arrives after the client went away is put back.
+   */
+  private async longPoll(agent: Agent, sec: number, res: ServerResponse): Promise<Item | null> {
+    const team = this.team
+    const ac = new AbortController()
+    const onClose = (): void => ac.abort()
+    res.on('close', onClose)
+    team.connOpened(agent)
+    try {
+      const it = await team.wait(agent.id, sec * 1000, ac.signal)
+      if (it && (res.destroyed || ac.signal.aborted)) {
+        team.requeue(it.id)
+        return null
+      }
+      return it
+    } finally {
+      res.off('close', onClose)
+      team.connClosed(agent)
+      team.touch(agent)
+    }
+  }
+
   /** Stateless MCP endpoint; tools are bound to the calling agent. */
   private async mcp(req: IncomingMessage, res: ServerResponse, agent: Agent): Promise<void> {
     const server = new Server(
@@ -197,7 +223,7 @@ export class Hub {
     server.setRequestHandler(CallToolRequestSchema, async (r) => {
       const args = (r.params.arguments ?? {}) as Record<string, unknown>
       try {
-        const out = await this.builtin(agent, r.params.name, args)
+        const out = await this.builtin(agent, r.params.name, args, res)
         if (out !== null) return { content: [{ type: 'text', text: out }] }
         const { text, isError } = await this.gateway.call(r.params.name, args)
         return { content: [{ type: 'text', text }], isError }
@@ -217,13 +243,18 @@ export class Hub {
   }
 
   /** AgentsTeam's own tools; returns null for names it does not own. */
-  private async builtin(agent: Agent, name: string, a: Record<string, unknown>): Promise<string | null> {
+  private async builtin(
+    agent: Agent,
+    name: string,
+    a: Record<string, unknown>,
+    res: ServerResponse
+  ): Promise<string | null> {
     const team = this.team
     const s = (k: string): string => (typeof a[k] === 'string' ? (a[k] as string) : '')
     switch (name) {
       case 'wait_for_item': {
         const sec = Math.min(Math.max(Number(a.timeout_sec) || 50, 1), MAX_WAIT_SEC)
-        const it = await team.wait(agent.id, sec * 1000)
+        const it = await this.longPoll(agent, sec, res)
         return it ? formatItem(team, it, agent, this.skills.enabled(), this.gateway.tools()) : 'NONE'
       }
       case 'reply':

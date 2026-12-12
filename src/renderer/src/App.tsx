@@ -6,6 +6,7 @@ import { AgentDialog, PromptDialog, SettingsDialog } from './components/Dialogs'
 import { isMac, Sidebar, type Selection } from './components/Sidebar'
 import { ResourcesView } from './components/ResourcesView'
 import { TaskBoard } from './components/TaskBoard'
+import { HtmlSidePane, PreviewPaneContext } from './components/HtmlPreview'
 import { Snow } from './components/Snow'
 import { UpdateBanner } from './components/UpdateBanner'
 import { LangContext, useT } from './i18n'
@@ -22,6 +23,8 @@ export default function App(): ReactNode {
   const [state, setState] = useState<AppState | null>(null)
   const [selected, setSelected] = useState<Selection | null>(null)
   const [dialog, setDialog] = useState<Dialog>(null)
+  /** HTML shown in the right-side preview pane, if open. */
+  const [paneHtml, setPaneHtml] = useState<string | null>(null)
 
   useEffect(() => {
     void window.api.getState().then(setState)
@@ -61,11 +64,15 @@ export default function App(): ReactNode {
   }
   const selId = sel?.kind === 'agent' ? sel.id : null
   const agent = state.agents.find((a) => a.id === selId)
+  const showPane = paneHtml !== null && !!agent && sel?.kind === 'agent'
 
   return (
     <LangContext.Provider value={state.lang}>
+    <PreviewPaneContext.Provider value={{ open: setPaneHtml, current: showPane ? paneHtml : null }}>
     {pluginCss && <style>{pluginCss}</style>}
-    {plugin?.effects.includes('snow') && <Snow />}
+    {(plugin?.effects.includes('snow') || plugin?.effects.includes('snowdrift')) && (
+      <Snow drift={plugin.effects.includes('snowdrift')} agents={state.agents} />
+    )}
     <div className="flex h-full">
       <Sidebar
         state={state}
@@ -95,6 +102,7 @@ export default function App(): ReactNode {
       ) : (
         <Welcome onAdd={() => setDialog({ kind: 'add' })} />
       )}
+      {showPane && <HtmlSidePane html={paneHtml} onClose={() => setPaneHtml(null)} />}
       </div>
       </div>
 
@@ -111,6 +119,7 @@ export default function App(): ReactNode {
       {dialog?.kind === 'prompt' && <PromptDialog agent={dialog.agent} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'settings' && <SettingsDialog state={state} onClose={() => setDialog(null)} />}
     </div>
+    </PreviewPaneContext.Provider>
     </LangContext.Provider>
   )
 }

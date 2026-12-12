@@ -16,7 +16,7 @@
 | `swatch` | 否 | 主题选择器里显示的两种颜色。 |
 | `vars` | 否 | 覆盖基础配色的 CSS 变量（见下文）。 |
 | `titleBar` | 否 | `{ "color", "symbolColor" }`：Windows/Linux 窗口按钮栏的颜色。 |
-| `effects` | 否 | 装饰效果，目前支持 `["snow"]`（下雪）。 |
+| `effects` | 否 | 装饰效果：`snow`（窗口飘雪）、`snowdrift`（雪花落在输入框上沿越积越厚，积满后由你的 Agent 开着铲雪车铲走；参考了 [SnowTale](https://github.com/zeyu-snowtale/SnowTale)，MIT）。 |
 | `window` | 否 | `{ "from": "MM-DD", "to": "MM-DD" }`：只在每年这段时间提供（可以跨年）。期间之外主题会隐藏，正在使用的用户自动回到深色。 |
 | `css` | 否 | 额外的 CSS，不想单独写 `theme.css` 时使用。 |
 
@@ -28,4 +28,4 @@
 
 ## 内置插件
 
-限时 **圣诞** 主题（飘雪、彩灯串、红绿配色）以同样的格式作为主题插件内置在 AgentsTeam 中，每年 12 月 1 日到 1 月 6 日提供。
+限时 **圣诞** 主题（飘雪、彩灯串、铲雪车清理输入框积雪、红绿配色）以同样的格式作为主题插件内置在 AgentsTeam 中，每年 12 月 1 日到 1 月 6 日提供。

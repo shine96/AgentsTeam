@@ -1,4 +1,5 @@
 import type { Agent, Item, SkillInfo } from '@shared/types'
+import { PROTOCOL_VERSION } from '@shared/types'
 import type { GatewayTool } from './mcp-gateway'
 import type { Team } from './team'
 
@@ -10,11 +11,13 @@ import type { Team } from './team'
  */
 export function joinPrompt(agent: Agent, hubUrl: string): string {
   const u = hubUrl
-  const t = agent.token
+  const t = `${agent.token}&v=${PROTOCOL_VERSION}`
+  const token = agent.token
   return `You are joining an AgentsTeam team as the agent "${agent.name}". AgentsTeam is a desktop hub that coordinates several AI agents. From now on you work for this team in a loop. Do not stop the loop on your own and do not ask the user for confirmation between items.
 
 Hub: ${u}
-Your token: ${t}
+Your token: ${token}
+Integration version: ${PROTOCOL_VERSION} (keep the &v=${PROTOCOL_VERSION} in every URL)
 
 ## The loop
 1. Wait for your next item (long-poll, returns within ~50 seconds):
@@ -33,6 +36,7 @@ Your token: ${t}
   If ROLE is master, you lead the team: split the request into subtasks, delegate them (see "Master"), keep looping until their results arrive, then reply to the user_message with a concise summary.
   If ROLE is sub, just handle it yourself and reply.
 - ping: a connectivity check from the hub. Reply to it immediately with exactly the line it asks for (e.g. PONG 3FA9C1), then continue the loop.
+- upgrade: AgentsTeam was updated and the way agents connect changed. The content holds the current instructions. Compare them with how you work now; if anything differs, switch to them right away (same token), then reply as the item asks.
 - result: a teammate finished a task you assigned; the content is their result. It needs no reply. When every subtask of a user_message is back, summarize and reply to that user_message.
 
 ## Master (only when an item says ROLE: master)
@@ -53,7 +57,8 @@ Your token: ${t}
 ## Notes
 - Windows PowerShell: use curl.exe instead of curl.
 - Your role can change while you work (the user may make you master); always follow the ROLE of the current item.
-- If your client supports MCP (streamable HTTP), you may instead add the server ${u}/mcp?t=${t}: it offers wait_for_item, reply, report_progress, fail, list_agents, assign_task, list_skills, get_skill and every shared MCP tool, with the same meaning.
+- If your client supports MCP (streamable HTTP), you may instead add the server ${u}/mcp?t=${token}: it offers wait_for_item, reply, report_progress, fail, list_agents, assign_task, list_skills, get_skill and every shared MCP tool, with the same meaning.
+- Clients that only run stdio MCP servers can use the AgentsTeam bridge (Node.js 18+), which relays to the hub and never needs updating: save ${u}/bridge.mjs (e.g. curl -s "${u}/bridge.mjs" -o agentsteam-bridge.mjs) and add an MCP server with command "node" and args ["<absolute path>/agentsteam-bridge.mjs", "${u}", "${token}"].
 
 Start now: run step 1.`
 }
@@ -83,6 +88,7 @@ export function formatItem(
   }
   lines.push('---', it.content)
   if (it.type === 'ping') lines.push('', `(Reply now: POST the line to /api/reply?t=<token>&item=${it.id})`)
+  if (it.type === 'upgrade') lines.push('', `(Reply to /api/reply?t=<token>&item=${it.id} once you have checked)`)
   if (it.type === 'task' || it.type === 'user_message') {
     if (skills.length) lines.push('', skillCatalog(skills))
     if (tools.length) lines.push('', toolCatalog(tools))
@@ -255,4 +261,31 @@ export function parsePlan(output: string): MasterPlan {
     }
   }
   return { assign: [], reply: output.trim() }
+}
+
+/** Sent to a prompt agent on an older integration (e.g. after an app update). */
+export function upgradePrompt(agent: Agent, hubUrl: string): string {
+  const v = agent.protocol ?? 1
+  return `AgentsTeam was updated and the way agents connect to it has changed (you use integration version ${v}, the app now uses ${PROTOCOL_VERSION}).
+
+Compare the current instructions below with how you are connected right now. If anything differs (URLs, parameters, item types, steps), switch to these instructions immediately and keep your token. Then reply to this item with exactly one line:
+- UPDATED ${PROTOCOL_VERSION}   if you switched, or
+- UP TO DATE ${PROTOCOL_VERSION}   if you already followed them.
+After replying, continue the loop using the current instructions.
+
+===== Current instructions =====
+${joinPrompt(agent, hubUrl)}`
+}
+
+/** Bridge connector setup shown in the app. */
+export function bridgeSetup(agent: Agent, hubUrl: string): { download: string; config: string } {
+  const file = 'agentsteam-bridge.mjs'
+  return {
+    download: `curl -s "${hubUrl}/bridge.mjs" -o ${file}`,
+    config: JSON.stringify(
+      { mcpServers: { agentsteam: { command: 'node', args: [`/ABSOLUTE/PATH/TO/${file}`, hubUrl, agent.token] } } },
+      null,
+      2
+    )
+  }
 }

@@ -1,6 +1,6 @@
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
-import { Loader2, ShieldAlert, ShieldCheck, ShieldQuestion, X } from 'lucide-react'
-import type { AgentStatus, AgentView, ItemStatus } from '@shared/types'
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
+import { Check, ChevronDown, Loader2, ShieldAlert, ShieldCheck, ShieldQuestion, X } from 'lucide-react'
+import { PROTOCOL_VERSION, type AgentStatus, type AgentView, type ItemStatus } from '@shared/types'
 import { useT, type T } from './i18n'
 
 export const cx = (...c: (string | false | null | undefined)[]): string => c.filter(Boolean).join(' ')
@@ -14,7 +14,7 @@ export function Button({
     <button
       {...p}
       className={cx(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer',
+        'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer',
         variant === 'primary' && 'btn-neon',
         variant === 'ghost' && 'text-fg/75 hover:bg-accent/10 hover:text-fg',
         variant === 'danger' && 'text-bad hover:bg-bad/10',
@@ -165,12 +165,15 @@ export function Modal({
   title,
   onClose,
   children,
-  width = 560
+  width = 560,
+  flush = false
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   width?: number
+  /** Let the content handle its own padding (e.g. a sidebar layout). */
+  flush?: boolean
 }): ReactNode {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-overlay/60 backdrop-blur-md" onMouseDown={onClose}>
@@ -188,7 +191,7 @@ export function Modal({
             <X size={18} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className={flush ? '' : 'p-5'}>{children}</div>
       </div>
     </div>
   )
@@ -269,4 +272,108 @@ export function CheckBadge({ agent, withText = false }: { agent: AgentView; with
 function fmtWait(ms: number): string {
   const s = Math.max(1, Math.round(ms / 1000))
   return s < 60 ? `${s} s` : `${Math.round(s / 60)} min`
+}
+
+export interface DropdownOption<V extends string> {
+  value: V
+  label: ReactNode
+  /** Shown before the label, e.g. a color swatch. */
+  icon?: ReactNode
+  /** Shown after the label, e.g. a "limited" tag. */
+  extra?: ReactNode
+}
+
+/** A styled single-choice dropdown (native <select> cannot show swatches). */
+export function Dropdown<V extends string>({
+  value,
+  options,
+  onChange
+}: {
+  value: V
+  options: DropdownOption<V>[]
+  onChange: (v: V) => void
+}): ReactNode {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const cur = options.find((o) => o.value === value) ?? options[0]
+
+  useEffect(() => {
+    if (!open) return
+    const off = (e: MouseEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', off)
+    document.addEventListener('keydown', esc, true)
+    return () => {
+      document.removeEventListener('mousedown', off)
+      document.removeEventListener('keydown', esc, true)
+    }
+  }, [open])
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={cx(inputCls, 'flex items-center gap-2 text-left cursor-pointer', open && 'border-accent/60')}
+      >
+        {cur?.icon}
+        <span className="min-w-0 flex-1 truncate">{cur?.label}</span>
+        {cur?.extra}
+        <ChevronDown size={15} className={cx('shrink-0 text-muted transition', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div className="glass-strong absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-lg border border-line p-1 shadow-xl">
+          {options.map((o) => (
+            <button
+              type="button"
+              key={o.value}
+              onClick={() => {
+                onChange(o.value)
+                setOpen(false)
+              }}
+              className={cx(
+                'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm cursor-pointer',
+                o.value === value ? 'bg-accent/10 text-accent' : 'hover:bg-tint/[0.06]'
+              )}
+            >
+              {o.icon}
+              <span className="min-w-0 flex-1 truncate">{o.label}</span>
+              {o.extra}
+              {o.value === value && <Check size={14} className="shrink-0" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Shown when a prompt agent still connects the old way (e.g. after an app
+ * update): whether it was sent the new instructions and what it answered.
+ */
+export function ProtocolBadge({ agent }: { agent: AgentView }): ReactNode {
+  const t = useT()
+  if (agent.kind !== 'prompt' || !agent.lastSeen || (agent.protocol ?? 1) >= PROTOCOL_VERSION) return null
+  const u = agent.upgrade?.protocol === PROTOCOL_VERSION ? agent.upgrade : undefined
+  const text = !u
+    ? t('proto.stale')
+    : u.status === 'sent'
+      ? t('proto.sent')
+      : u.status === 'done'
+        ? t('proto.answered', { reply: u.reply ?? '' })
+        : t('proto.failed')
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1 text-warn" title={text}>
+      <ShieldAlert size={12} className="shrink-0" />
+      <span className="truncate">{text}</span>
+    </span>
+  )
 }

@@ -9,7 +9,7 @@ import { CliRunner } from './cli-runner'
 import { Hub } from './hub'
 import { currentLang, setLanguage, t } from './i18n'
 import { McpGateway } from './mcp-gateway'
-import { joinPrompt } from './prompts'
+import { bridgeSetup, joinPrompt, upgradePrompt } from './prompts'
 import { SkillLibrary } from './skills'
 import { ThemeLibrary } from './themes'
 import { Store } from './store'
@@ -51,6 +51,7 @@ const skills = new SkillLibrary(join(dataDir, 'skills'), store)
 const themes = new ThemeLibrary(join(dataDir, 'themes'))
 const gateway = new McpGateway(store)
 const hub = new Hub(team, skills, gateway)
+team.upgradeText = (a) => upgradePrompt(a, hub.url)
 const runner = new CliRunner(team, () => ({
   // Hosted CLIs run on this machine: always use the loopback address.
   hubUrl: `http://127.0.0.1:${team.settings.port}`,
@@ -187,6 +188,12 @@ handle('setMaster', (id: string | null) => team.setMaster(id))
 handle('sendMessage', (to: string, content: string) => void team.sendUserMessage(to, content))
 handle('cancelItem', (id: string) => team.cancel(id))
 handle('verifyAgent', (id: string) => void team.verify(id))
+handle('sendUpgrade', (id: string) => void team.sendUpgrade(id))
+handle('getBridgeSetup', (id: string) => {
+  const a = team.agent(id)
+  if (!a) throw new Error(t('err.agentNotFound'))
+  return bridgeSetup(a, hub.url)
+})
 handle('clearHistory', () => team.clearHistory())
 handle('getJoinPrompt', (id: string) => {
   const a = team.agent(id)

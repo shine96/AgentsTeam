@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy, FolderInput, Link2, RefreshCw, Terminal, X } from 'lucide-react'
+import { Check, Copy, Database, FolderInput, Languages, Link2, Network, Palette, RefreshCw, Terminal, Trash2 } from 'lucide-react'
 import { displayVersion, LANGS, type LangSetting, type MessageKey } from '@shared/i18n'
-import type { AgentKind, AgentView, AppState, CliConfig, ThemeSetting } from '@shared/types'
+import type { AgentKind, AgentView, AppState, CliConfig, ThemePlugin, ThemeSetting } from '@shared/types'
 import { useT } from '../i18n'
-import { Button, cx, Field, inputCls, joinArgs, Modal, splitArgs } from '../ui'
+import { Button, cx, Dropdown, Field, inputCls, joinArgs, Modal, splitArgs, type DropdownOption } from '../ui'
 
 interface Preset {
   id: string
@@ -261,34 +261,76 @@ function KindCard(p: { active: boolean; onClick: () => void; icon: ReactNode; ti
 
 export function PromptDialog({ agent, onClose }: { agent: AgentView; onClose: () => void }): ReactNode {
   const t = useT()
+  const [tab, setTab] = useState<'prompt' | 'bridge'>('prompt')
   const [prompt, setPrompt] = useState('')
-  const [copied, setCopied] = useState(false)
+  const [bridge, setBridge] = useState<{ download: string; config: string } | null>(null)
+  const [copied, setCopied] = useState('')
 
   useEffect(() => {
     void window.api.getJoinPrompt(agent.id).then(setPrompt)
+    void window.api.getBridgeSetup(agent.id).then(setBridge)
   }, [agent.id])
 
-  const copy = async (): Promise<void> => {
-    await window.api.copy(prompt)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+  const copy = async (key: string, text: string): Promise<void> => {
+    await window.api.copy(text)
+    setCopied(key)
+    setTimeout(() => setCopied(''), 1500)
   }
+  const pre =
+    'selectable overflow-auto whitespace-pre-wrap rounded-xl border border-accent/15 bg-field p-4 font-mono text-xs leading-relaxed text-accent/85'
+  const CopyBtn = ({ k, text, primary }: { k: string; text: string; primary?: boolean }): ReactNode => (
+    <Button variant={primary ? 'primary' : 'ghost'} className={primary ? '' : 'border border-line'} onClick={() => void copy(k, text)}>
+      {copied === k ? <Check size={15} /> : <Copy size={15} />}
+      {copied === k ? t('prompt.copied') : primary ? t('prompt.copy') : t('bridge.copy')}
+    </Button>
+  )
 
   return (
     <Modal title={t('prompt.title', { name: agent.name })} onClose={onClose} width={720}>
-      <p className="mb-3 text-sm text-muted">
-        {t('prompt.desc')}
-      </p>
-      <pre className="selectable max-h-[46vh] overflow-auto whitespace-pre-wrap rounded-xl border border-accent/15 bg-field p-4 font-mono text-xs leading-relaxed text-accent/85 shadow-[inset_0_0_40px_rgba(34,211,238,.05)]">
-        {prompt}
-      </pre>
-      <div className="mt-4 flex justify-end gap-2">
-        <Button onClick={onClose}>{t('common.close')}</Button>
-        <Button variant="primary" onClick={() => void copy()}>
-          {copied ? <Check size={15} /> : <Copy size={15} />}
-          {copied ? t('prompt.copied') : t('prompt.copy')}
-        </Button>
+      <div className="mb-3 flex gap-1 rounded-lg border border-line p-1 text-sm">
+        {(['prompt', 'bridge'] as const).map((k) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={cx(
+              'flex-1 rounded-md px-3 py-1.5 cursor-pointer',
+              tab === k ? 'bg-accent/10 text-accent' : 'text-muted hover:text-fg'
+            )}
+          >
+            {t(k === 'prompt' ? 'prompt.tabPrompt' : 'prompt.tabBridge')}
+          </button>
+        ))}
       </div>
+      {tab === 'prompt' ? (
+        <>
+          <p className="mb-3 text-sm text-muted">{t('prompt.desc')}</p>
+          <pre className={cx(pre, 'max-h-[42vh]')}>{prompt}</pre>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button onClick={onClose}>{t('common.close')}</Button>
+            <CopyBtn k="prompt" text={prompt} primary />
+          </div>
+        </>
+      ) : (
+        bridge && (
+          <>
+            <p className="mb-3 text-sm text-muted">{t('bridge.desc')}</p>
+            <div className="mb-1.5 text-[12.5px] text-muted">{t('bridge.step1')}</div>
+            <div className="mb-4 flex items-start gap-2">
+              <pre className={cx(pre, 'flex-1')}>{bridge.download}</pre>
+              <CopyBtn k="dl" text={bridge.download} />
+            </div>
+            <div className="mb-1.5 text-[12.5px] text-muted">{t('bridge.step2')}</div>
+            <div className="flex items-start gap-2">
+              <pre className={cx(pre, 'max-h-[30vh] flex-1')}>{bridge.config}</pre>
+              <CopyBtn k="cfg" text={bridge.config} />
+            </div>
+            <p className="mt-3 text-xs text-muted">{t('bridge.note')}</p>
+            <div className="mt-4 flex justify-end">
+              <Button onClick={onClose}>{t('common.close')}</Button>
+            </div>
+          </>
+        )
+      )}
     </Modal>
   )
 }
@@ -301,8 +343,36 @@ const THEMES: { id: ThemeSetting; swatch: [string, string] }[] = [
   { id: 'forest', swatch: ['#050d0b', '#34d399'] }
 ]
 
+type SettingsTab = 'general' | 'appearance' | 'hub' | 'updates' | 'data'
+
+const SETTINGS_TABS: { id: SettingsTab; icon: ReactNode }[] = [
+  { id: 'general', icon: <Languages size={15} /> },
+  { id: 'appearance', icon: <Palette size={15} /> },
+  { id: 'hub', icon: <Network size={15} /> },
+  { id: 'updates', icon: <RefreshCw size={15} /> },
+  { id: 'data', icon: <Database size={15} /> }
+]
+
+const Swatch = ({ c }: { c: [string, string] }): ReactNode => (
+  <span
+    className="size-3.5 shrink-0 rounded-full border border-line"
+    style={{ background: `linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)` }}
+  />
+)
+
+function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }): ReactNode {
+  return (
+    <div className="mb-5">
+      <div className="mb-1.5 text-[12.5px] text-muted">{title}</div>
+      {children}
+      {hint && <div className="mt-1 text-xs text-muted/80">{hint}</div>}
+    </div>
+  )
+}
+
 export function SettingsDialog({ state, onClose }: { state: AppState; onClose: () => void }): ReactNode {
   const t = useT()
+  const [tab, setTab] = useState<SettingsTab>('general')
   const [port, setPort] = useState(state.settings.port)
   const [lan, setLan] = useState(state.settings.lan)
   const [language, setLanguage] = useState<LangSetting>(state.settings.language)
@@ -340,146 +410,183 @@ export function SettingsDialog({ state, onClose }: { state: AppState; onClose: (
     }
   })()
 
-  return (
-    <Modal title={t('settings.title')} onClose={onClose} width={520}>
-      <Field label={t('settings.language')}>
-        <div className="flex flex-wrap gap-1.5">
-          {([{ id: 'system', label: t('settings.langSystem') }, ...LANGS] as { id: LangSetting; label: string }[]).map(
-            (l) => (
-              <button
-                key={l.id}
-                onClick={() => setLanguage(l.id)}
-                className={cx(
-                  'rounded-lg border px-3 py-1.5 text-sm cursor-pointer',
-                  language === l.id ? 'border-accent/50 bg-accent/10 text-accent' : 'border-line text-muted hover:text-fg'
-                )}
-              >
-                {l.label}
-              </button>
-            )
-          )}
-        </div>
-      </Field>
+  const plugins = state.themes.filter((p) => p.available)
+  const userThemes = state.themes.filter((p) => !p.builtin)
+  const themeName = (p: ThemePlugin): string => p.name[state.lang] ?? p.name.en
+  const limitedTag = (
+    <span className="shrink-0 rounded bg-bad/15 px-1 text-[10px] font-medium text-bad">{t('theme.limited')}</span>
+  )
+  const themeOptions: DropdownOption<string>[] = [
+    ...THEMES.map((th) => ({ value: th.id, label: t(`theme.${th.id}` as MessageKey), icon: <Swatch c={th.swatch} /> })),
+    ...plugins.map((p) => ({
+      value: p.id,
+      label: themeName(p),
+      icon: <Swatch c={p.swatch} />,
+      extra: p.window ? limitedTag : undefined
+    }))
+  ]
+  const langOptions: DropdownOption<LangSetting>[] = [
+    { value: 'system', label: t('settings.langSystem') },
+    ...LANGS.map((l) => ({ value: l.id as LangSetting, label: l.label }))
+  ]
 
-      <Field label={t('settings.theme')}>
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            ...THEMES.map((th) => ({ id: th.id, label: t(`theme.${th.id}` as MessageKey), swatch: th.swatch, plugin: undefined })),
-            ...state.themes
-              .filter((p) => p.available)
-              .map((p) => ({ id: p.id, label: p.name[state.lang] ?? p.name.en, swatch: p.swatch, plugin: p }))
-          ].map((th) => (
-            <div key={th.id} className="group relative">
-              <button
-                onClick={() => void window.api.updateSettings({ theme: th.id })}
-                className={cx(
-                  'flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer',
-                  (state.settings.theme ?? 'dark') === th.id
-                    ? 'border-accent/50 bg-accent/10 text-accent'
-                    : 'border-line text-muted hover:text-fg'
+  const importThemes = (): void => {
+    void window.api
+      .importThemes()
+      .then((n) => n && alert(t('theme.imported', { n })))
+      .catch((e: unknown) => alert(e instanceof Error ? e.message : String(e)))
+  }
+
+  const pane = ((): ReactNode => {
+    switch (tab) {
+      case 'general':
+        return (
+          <Section title={t('settings.language')}>
+            <Dropdown value={language} options={langOptions} onChange={setLanguage} />
+          </Section>
+        )
+      case 'appearance':
+        return (
+          <>
+            <Section title={t('settings.theme')} hint={t('theme.applyNow')}>
+              <Dropdown
+                value={state.settings.theme ?? 'dark'}
+                options={themeOptions}
+                onChange={(theme) => void window.api.updateSettings({ theme })}
+              />
+            </Section>
+            <Section title={t('theme.plugins')} hint={t('theme.importHint')}>
+              <div className="overflow-hidden rounded-lg border border-line">
+                {state.themes.map((p) => (
+                  <div key={p.id} className="flex items-center gap-2.5 border-b border-line px-3 py-2 text-sm last:border-b-0">
+                    <Swatch c={p.swatch} />
+                    <span className={cx('min-w-0 flex-1 truncate', !p.available && 'text-muted')}>{themeName(p)}</span>
+                    {p.window && limitedTag}
+                    <span className="shrink-0 text-xs text-muted">
+                      {p.builtin ? t('theme.builtin') : p.available ? '' : t('theme.outOfSeason')}
+                    </span>
+                    {!p.builtin && (
+                      <button
+                        title={t('common.delete')}
+                        onClick={() => {
+                          if (confirm(t('theme.confirmRemove', { name: themeName(p) }))) void window.api.removeTheme(p.id)
+                        }}
+                        className="shrink-0 text-muted hover:text-bad cursor-pointer"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {!userThemes.length && (
+                  <div className="border-t border-line px-3 py-2 text-xs text-muted">{t('theme.noPlugins')}</div>
                 )}
+              </div>
+              <Button className="mt-2.5 border border-dashed border-line" onClick={importThemes}>
+                <FolderInput size={14} /> {t('theme.import')}
+              </Button>
+            </Section>
+          </>
+        )
+      case 'hub':
+        return (
+          <>
+            <Field label={t('settings.port')} hint={state.hubError ?? t('settings.address', { url: state.hubUrl })}>
+              <input
+                type="number"
+                className={inputCls}
+                value={port}
+                min={1024}
+                max={65535}
+                onChange={(e) => setPort(Number(e.target.value) || 7788)}
+              />
+            </Field>
+            <label className="mb-5 flex cursor-pointer items-start gap-3">
+              <input type="checkbox" checked={lan} onChange={(e) => setLan(e.target.checked)} className="mt-1 accent-[var(--color-accent)]" />
+              <div>
+                <div className="text-sm">{t('settings.lan')}</div>
+                <div className="text-xs text-muted">{t('settings.lanHint')}</div>
+              </div>
+            </label>
+          </>
+        )
+      case 'updates':
+        return (
+          <>
+            <div className="mb-4 font-mono text-xs text-muted">{t('settings.version', { v: displayVersion(u.current) })}</div>
+            <label className="mb-4 flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={autoUpdate}
+                onChange={(e) => setAutoUpdate(e.target.checked)}
+                className="mt-1 accent-[var(--color-accent)]"
+              />
+              <div>
+                <div className="text-sm">{t('settings.autoUpdate')}</div>
+                <div className="text-xs text-muted">{t('settings.autoUpdateHint')}</div>
+              </div>
+            </label>
+            <div className="flex items-center gap-3">
+              <Button
+                className="shrink-0 whitespace-nowrap border border-line"
+                disabled={u.status === 'disabled' || u.status === 'checking' || u.status === 'downloading'}
+                onClick={() => void window.api.checkForUpdates()}
               >
-                <span
-                  className="size-3.5 rounded-full border border-line"
-                  style={{ background: `linear-gradient(135deg, ${th.swatch[0]} 50%, ${th.swatch[1]} 50%)` }}
-                />
-                {th.label}
-                {th.plugin?.window && (
-                  <span className="rounded bg-bad/15 px-1 text-[10px] font-medium text-bad">{t('theme.limited')}</span>
-                )}
-              </button>
-              {th.plugin && !th.plugin.builtin && (
-                <button
-                  title={t('common.delete')}
-                  onClick={() => {
-                    if (confirm(t('theme.confirmRemove', { name: th.label }))) void window.api.removeTheme(th.id)
-                  }}
-                  className="absolute -top-1.5 -right-1.5 hidden size-4 place-items-center rounded-full border border-line bg-panel text-muted group-hover:grid hover:text-bad cursor-pointer"
-                >
-                  <X size={10} />
-                </button>
-              )}
+                <RefreshCw size={14} className={u.status === 'checking' ? 'animate-spin' : ''} /> {t('settings.checkNow')}
+              </Button>
+              <span className={cx('min-w-0 truncate text-xs', u.status === 'error' ? 'text-bad' : 'text-muted')} title={updateText}>
+                {updateText}
+              </span>
             </div>
+          </>
+        )
+      case 'data':
+        return (
+          <Section title={t('settings.clear')} hint={t('settings.clearHint')}>
+            <Button
+              variant="danger"
+              className="border border-bad/30"
+              onClick={() => {
+                if (confirm(t('settings.confirmClear'))) void window.api.clearHistory()
+              }}
+            >
+              <Trash2 size={14} /> {t('settings.clear')}
+            </Button>
+          </Section>
+        )
+    }
+  })()
+
+  return (
+    <Modal title={t('settings.title')} onClose={onClose} width={720} flush>
+      <div className="flex h-[440px]">
+        <nav className="w-44 shrink-0 space-y-0.5 border-r border-line p-2.5">
+          {SETTINGS_TABS.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setTab(c.id)}
+              className={cx(
+                'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm cursor-pointer',
+                tab === c.id ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-tint/[0.05] hover:text-fg'
+              )}
+            >
+              {c.icon}
+              {t(`settings.cat.${c.id}` as MessageKey)}
+            </button>
           ))}
-          <button
-            onClick={() => {
-              void window.api
-                .importThemes()
-                .then((n) => n && alert(t('theme.imported', { n })))
-                .catch((e: unknown) => alert(e instanceof Error ? e.message : String(e)))
-            }}
-            className="flex items-center gap-1.5 rounded-lg border border-dashed border-line px-3 py-1.5 text-sm text-muted hover:border-accent/40 hover:text-fg cursor-pointer"
-          >
-            <FolderInput size={14} /> {t('theme.import')}
-          </button>
-        </div>
-      </Field>
-
-      <Field label={t('settings.port')} hint={state.hubError ?? t('settings.address', { url: state.hubUrl })}>
-        <input
-          type="number"
-          className={inputCls}
-          value={port}
-          min={1024}
-          max={65535}
-          onChange={(e) => setPort(Number(e.target.value) || 7788)}
-        />
-      </Field>
-      <label className="mb-5 flex cursor-pointer items-start gap-3">
-        <input type="checkbox" checked={lan} onChange={(e) => setLan(e.target.checked)} className="mt-1 accent-[var(--color-accent)]" />
-        <div>
-          <div className="text-sm">{t('settings.lan')}</div>
-          <div className="text-xs text-muted">{t('settings.lanHint')}</div>
-        </div>
-      </label>
-
-      <div className="mb-5 border-t border-line pt-4">
-        <div className="mb-2 flex items-center justify-between">
-          <div className="text-[12.5px] text-muted">{t('settings.updates')}</div>
-          <div className="font-mono text-[11px] text-muted">{t('settings.version', { v: displayVersion(u.current) })}</div>
-        </div>
-        <label className="mb-3 flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            checked={autoUpdate}
-            onChange={(e) => setAutoUpdate(e.target.checked)}
-            className="mt-1 accent-[var(--color-accent)]"
-          />
-          <div>
-            <div className="text-sm">{t('settings.autoUpdate')}</div>
-            <div className="text-xs text-muted">{t('settings.autoUpdateHint')}</div>
+        </nav>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-auto p-5">
+            <h3 className="mb-4 text-sm font-semibold">{t(`settings.cat.${tab}` as MessageKey)}</h3>
+            {pane}
           </div>
-        </label>
-        <div className="flex items-center gap-3">
-          <Button
-            className="shrink-0 whitespace-nowrap border border-line"
-            disabled={u.status === 'disabled' || u.status === 'checking' || u.status === 'downloading'}
-            onClick={() => void window.api.checkForUpdates()}
-          >
-            <RefreshCw size={14} className={u.status === 'checking' ? 'animate-spin' : ''} /> {t('settings.checkNow')}
-          </Button>
-          <span className={cx('min-w-0 truncate text-xs', u.status === 'error' ? 'text-bad' : 'text-muted')} title={updateText}>
-            {updateText}
-          </span>
+          <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+            <Button onClick={onClose}>{t('common.cancel')}</Button>
+            <Button variant="primary" disabled={saving} onClick={() => void save()}>
+              {t('common.save')}
+            </Button>
+          </div>
         </div>
-      </div>
-
-      <div className="mb-5 border-t border-line pt-4">
-        <Button
-          variant="danger"
-          className="-ml-3"
-          onClick={() => {
-            if (confirm(t('settings.confirmClear'))) void window.api.clearHistory()
-          }}
-        >
-          {t('settings.clear')}
-        </Button>
-      </div>
-      <div className="flex justify-end gap-2">
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
-        <Button variant="primary" disabled={saving} onClick={() => void save()}>
-          {t('common.save')}
-        </Button>
       </div>
     </Modal>
   )
