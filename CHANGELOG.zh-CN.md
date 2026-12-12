@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.002] - 2026-12-12
+
 ### 新增
 
 - 新增国内 Agent 的 CLI 预设：DeepSeek Harness、WorkBuddy（CodeBuddy Code）、MiniMax Code、Kimi Code、ZCode、Qoder、Qoder CN。
@@ -47,6 +49,7 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...HEAD
+[0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002
 [0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001
 [0.01.000]: https://github.com/shine96/AgentsTeam/releases/tag/v0.01.000

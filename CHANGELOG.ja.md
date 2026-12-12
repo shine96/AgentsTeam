@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.002] - 2026-12-12
+
 ### 追加
 
 - 中国のエージェント向け CLI プリセットを追加：DeepSeek Harness、WorkBuddy（CodeBuddy Code）、MiniMax Code、Kimi Code、ZCode、Qoder、Qoder CN。
@@ -47,6 +49,7 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...HEAD
+[0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002
 [0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001
 [0.01.000]: https://github.com/shine96/AgentsTeam/releases/tag/v0.01.000
