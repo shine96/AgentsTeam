@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.007] - 2026-12-12
+
 ### Fixed
 
 - Placeholder processes no longer pass as agents: an agent that answers a link check wrongly (e.g. a heartbeat another agent started to keep it “online”) is shown offline until a check passes, even while something holds its connection. A task answered with a placeholder (“no task was executed”) is marked failed, not done, and the master is told. Join prompts and master instructions now forbid sharing tokens and starting or imitating other agents.
@@ -121,7 +123,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...HEAD
+[0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
 [0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
 [0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
 [0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004

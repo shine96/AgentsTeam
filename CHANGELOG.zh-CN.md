@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.007] - 2026-12-12
+
 ### 修复
 
 - 占位进程不再被当成 Agent：通讯验证回复错误的 Agent（例如被其他 Agent 用心跳进程“挂着”在线的）会显示为离线，即使有进程占着它的连接，也要等验证通过后才恢复在线。用占位内容（如“No task was executed”）回复的任务会标记为失败而不是完成，并通知主 Agent。接入提示词和主 Agent 指引中也明确禁止外传 token、禁止替其他 Agent 启动或冒充其在线。
@@ -121,7 +123,8 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...HEAD
+[0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
 [0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
 [0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
 [0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004

@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.007] - 2026-12-12
+
 ### 修正
 
 - 代理プロセスがエージェントとして扱われなくなりました：通信確認に誤った応答を返したエージェント（他のエージェントがハートビートで「オンライン」に見せかけているものなど）は、接続が保持されていても確認が通るまでオフライン表示になります。代理の応答（“No task was executed” など）で返されたタスクは完了ではなく失敗となり、マスターに通知されます。参加用プロンプトとマスター向けの指示で、トークンの共有や他のエージェントの起動・なりすましを禁止しました。
@@ -121,7 +123,8 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.007...HEAD
+[0.01.007]: https://github.com/shine96/AgentsTeam/compare/v0.01.006...v0.01.007
 [0.01.006]: https://github.com/shine96/AgentsTeam/compare/v0.01.005...v0.01.006
 [0.01.005]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...v0.01.005
 [0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
