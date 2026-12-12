@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.001] - 2026-12-12
+
 ### Added
 
 - Interface in Chinese, English and Japanese, following the system language by default (Settings → Language).
@@ -37,5 +39,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...HEAD
+[0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001
 [0.01.000]: https://github.com/shine96/AgentsTeam/releases/tag/v0.01.000

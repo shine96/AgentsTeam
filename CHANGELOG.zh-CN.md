@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.001] - 2026-12-12
+
 ### 新增
 
 - 界面支持简体中文、English、日本語，默认跟随系统语言（设置 → 界面语言）。
@@ -37,5 +39,6 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...HEAD
+[0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001
 [0.01.000]: https://github.com/shine96/AgentsTeam/releases/tag/v0.01.000

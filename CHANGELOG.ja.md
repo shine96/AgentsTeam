@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.001] - 2026-12-12
+
 ### 追加
 
 - UI が中国語・英語・日本語に対応し、デフォルトでシステムの言語に合わせます（設定 → 表示言語）。
@@ -37,5 +39,6 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...HEAD
+[0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001
 [0.01.000]: https://github.com/shine96/AgentsTeam/releases/tag/v0.01.000
