@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.003] - 2026-12-12
+
 ### 新增
 
 - 双向通讯验证：Agent 接入或重新连上时，Hub 会发一个验证码给它，Agent 需原样回复。验证结果（通讯正常及往返耗时，或失败原因）显示在 Agent 旁边，点「通讯验证」可重新验证。
@@ -63,7 +65,8 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...HEAD
+[0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003
 [0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002
 [0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001
 [0.01.000]: https://github.com/shine96/AgentsTeam/releases/tag/v0.01.000

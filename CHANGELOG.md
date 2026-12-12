@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.003] - 2026-12-12
+
 ### Added
 
 - Two-way connectivity check: when an agent joins or reconnects, the hub sends it a code and the agent has to echo it back. The result (OK with round-trip time, or the reason it failed) shows next to the agent, and a “Check link” button runs it again.
@@ -63,7 +65,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...HEAD
+[0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003
 [0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002
 [0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001
 [0.01.000]: https://github.com/shine96/AgentsTeam/releases/tag/v0.01.000
