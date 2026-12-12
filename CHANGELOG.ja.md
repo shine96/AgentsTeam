@@ -6,6 +6,8 @@
 
 ## [未リリース]
 
+## [0.01.004] - 2026-12-12
+
 ### 追加
 
 - テーマプラグイン：設定 → テーマ → テーマをインポート で、`theme.json`（と任意の `theme.css`）を含むフォルダからテーマをインストールできます。形式は [docs/theme-plugins.ja.md](docs/theme-plugins.ja.md)、例は `examples/themes/sakura` を参照してください。
@@ -84,7 +86,8 @@
 - 英語・簡体字中国語・日本語の README と CHANGELOG。
 - Apache License 2.0。
 
-[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...HEAD
+[未リリース]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...HEAD
+[0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
 [0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003
 [0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002
 [0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001

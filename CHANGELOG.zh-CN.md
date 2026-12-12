@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.01.004] - 2026-12-12
+
 ### 新增
 
 - 主题插件：在 设置 → 皮肤主题 → 导入主题 中安装包含 `theme.json`（及可选 `theme.css`）的主题文件夹。格式见 [docs/theme-plugins.zh-CN.md](docs/theme-plugins.zh-CN.md)，示例见 `examples/themes/sakura`。
@@ -84,7 +86,8 @@
 - 中文、英文、日文三语 README 与 CHANGELOG。
 - Apache License 2.0 开源协议。
 
-[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...HEAD
+[未发布]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...HEAD
+[0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
 [0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003
 [0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002
 [0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001

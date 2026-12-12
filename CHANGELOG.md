@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.01.004] - 2026-12-12
+
 ### Added
 
 - Theme plugins: install a theme from a folder with a `theme.json` (+ optional `theme.css`) in Settings → Theme → Import theme. See [docs/theme-plugins.md](docs/theme-plugins.md) and the example in `examples/themes/sakura`.
@@ -84,7 +86,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - README and CHANGELOG in English, Simplified Chinese and Japanese.
 - Apache License 2.0.
 
-[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...HEAD
+[Unreleased]: https://github.com/shine96/AgentsTeam/compare/v0.01.004...HEAD
+[0.01.004]: https://github.com/shine96/AgentsTeam/compare/v0.01.003...v0.01.004
 [0.01.003]: https://github.com/shine96/AgentsTeam/compare/v0.01.002...v0.01.003
 [0.01.002]: https://github.com/shine96/AgentsTeam/compare/v0.01.001...v0.01.002
 [0.01.001]: https://github.com/shine96/AgentsTeam/compare/v0.01.000...v0.01.001
