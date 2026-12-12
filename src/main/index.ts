@@ -75,7 +75,10 @@ skills.on('change', push)
 gateway.on('change', push)
 updater.on('change', push)
 // Online/offline is time based: refresh periodically.
-setInterval(push, 15_000)
+setInterval(() => {
+  team.expireChecks()
+  push()
+}, 15_000)
 
 function createWindow(): void {
   win = new BrowserWindow({
@@ -132,6 +135,7 @@ handle('removeAgent', (id: string) => team.removeAgent(id))
 handle('setMaster', (id: string | null) => team.setMaster(id))
 handle('sendMessage', (to: string, content: string) => void team.sendUserMessage(to, content))
 handle('cancelItem', (id: string) => team.cancel(id))
+handle('verifyAgent', (id: string) => void team.verify(id))
 handle('clearHistory', () => team.clearHistory())
 handle('getJoinPrompt', (id: string) => {
   const a = team.agent(id)

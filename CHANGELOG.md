@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Two-way connectivity check: when an agent joins or reconnects, the hub sends it a code and the agent has to echo it back. The result (OK with round-trip time, or the reason it failed) shows next to the agent, and a “Check link” button runs it again.
+- Replies, messages and progress notes are rendered as Markdown (headings, lists, tables, task lists, code blocks, links).
+
 ### Changed
 
 - Windows and Linux: the white native title bar is gone; the window buttons now sit on a dark strip that matches the app.

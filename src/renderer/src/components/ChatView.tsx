@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowUp, ChevronDown, ChevronRight, Copy, Crown, Pencil, Square, Trash2 } from 'lucide-react'
+import { ArrowUp, ChevronDown, ChevronRight, Copy, Crown, Pencil, Radio, Square, Trash2 } from 'lucide-react'
 import type { AgentView, AppState, Item } from '@shared/types'
 import { useT } from '../i18n'
-import { Avatar, Button, cx, ItemBadge, StatusDot, timeAgo } from '../ui'
+import { Markdown } from './Markdown'
+import { Avatar, CheckBadge, Button, cx, ItemBadge, StatusDot, timeAgo } from '../ui'
 
 interface Props {
   state: AppState
@@ -45,10 +46,19 @@ export function ChatView({ state, agent, onShowPrompt, onEdit }: Props): ReactNo
           <div className="flex items-center gap-1.5 text-xs text-muted">
             <StatusDot status={agent.status} />
             {t(`status.${agent.status}`)}
+            <span className="opacity-40">·</span>
+            <CheckBadge agent={agent} withText />
             {agent.description && <span className="truncate">· {agent.description}</span>}
           </div>
         </div>
         <div className="no-drag flex items-center gap-1">
+          <Button
+            onClick={() => void window.api.verifyAgent(agent.id)}
+            disabled={agent.check?.status === 'pending'}
+            title={t('check.run')}
+          >
+            <Radio size={15} /> {t('check.run')}
+          </Button>
           {!agent.isMaster && (
             <Button onClick={() => void window.api.setMaster(agent.id)}>
               <Crown size={15} /> {t('chat.makeMaster')}
@@ -126,9 +136,10 @@ function Exchange({
       {/* Incoming: from the user (right) or a task from another agent (card) */}
       {item.from === 'user' ? (
         <div className="flex justify-end">
-          <div className="selectable max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm border border-accent/20 bg-gradient-to-br from-accent/[0.14] to-accent-2/[0.10] px-4 py-2.5 text-[14px] leading-relaxed shadow-[0_8px_30px_-14px_rgba(34,211,238,.5)]">
-            {item.content}
-          </div>
+          <Markdown
+            text={item.content}
+            className="max-w-[85%] rounded-2xl rounded-br-sm border border-accent/20 bg-gradient-to-br from-accent/[0.14] to-accent-2/[0.10] px-4 py-2.5 text-[14px] leading-relaxed shadow-[0_8px_30px_-14px_rgba(34,211,238,.5)]"
+          />
         </div>
       ) : (
         <div className="glass rounded-xl p-3.5">
@@ -137,7 +148,7 @@ function Exchange({
             <span>{t('chat.taskFrom', { name: sender?.name ?? item.from })}</span>
             <span>· {timeAgo(item.createdAt, t)}</span>
           </div>
-          <div className="selectable whitespace-pre-wrap text-[14px] leading-relaxed">{item.content}</div>
+          <Markdown text={item.content} className="text-[14px] leading-relaxed" />
         </div>
       )}
 
@@ -159,9 +170,7 @@ function Exchange({
           </div>
 
           {item.progress.map((p, i) => (
-            <div key={i} className="selectable mb-1 whitespace-pre-wrap border-l-2 border-accent/30 pl-3 text-[13px] text-muted">
-              {p.text}
-            </div>
+            <Markdown key={i} text={p.text} className="mb-1 border-l-2 border-accent/30 pl-3 text-[13px] text-muted" />
           ))}
 
           {subtasks.length > 0 && (
@@ -173,15 +182,14 @@ function Exchange({
           )}
 
           {item.reply ? (
-            <div
+            <Markdown
+              text={item.reply}
               className={cx(
-                'selectable whitespace-pre-wrap text-[14px] leading-relaxed',
+                'text-[14px] leading-relaxed',
                 item.status === 'failed' && 'text-bad',
                 item.status === 'cancelled' && 'text-muted'
               )}
-            >
-              {item.reply}
-            </div>
+            />
           ) : (
             active && (
               <div className="text-sm text-muted">
@@ -219,13 +227,11 @@ function SubtaskRow({ task, agent }: { task: Item; agent?: AgentView }): ReactNo
       </button>
       {open && (
         <div className="selectable space-y-2 border-t border-line px-3 py-2.5 text-[13px]">
-          <div className="whitespace-pre-wrap text-muted">{task.content}</div>
+          <Markdown text={task.content} className="text-muted" />
           {task.progress.map((p, i) => (
-            <div key={i} className="whitespace-pre-wrap border-l-2 border-line pl-2 text-muted">
-              {p.text}
-            </div>
+            <Markdown key={i} text={p.text} className="border-l-2 border-line pl-2 text-muted" />
           ))}
-          {task.reply && <div className="whitespace-pre-wrap">{task.reply}</div>}
+          {task.reply && <Markdown text={task.reply} />}
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Blocks, Crown, LayoutGrid, Link2, Plus, Settings, Terminal } from 'lucide-react'
 import type { AgentView, AppState, Item } from '@shared/types'
 import { useT } from '../i18n'
-import { Avatar, cx, Dots, Logo, StatusDot } from '../ui'
+import { Avatar, CheckBadge, cx, Dots, Logo, StatusDot } from '../ui'
 
 export type Selection = { kind: 'agent'; id: string } | { kind: 'board' } | { kind: 'resources' }
 
@@ -27,7 +27,7 @@ export function Sidebar({ state, selected, onSelect, onAdd, onSettings }: Props)
   // What each agent is working on right now (oldest in-progress item).
   const current = new Map<string, Item>()
   for (const i of state.items) {
-    if (i.status === 'delivered' && i.type !== 'result' && !current.has(i.to)) current.set(i.to, i)
+    if (i.status === 'delivered' && (i.type === 'task' || i.type === 'user_message') && !current.has(i.to)) current.set(i.to, i)
   }
   const busy = state.agents.filter((a) => a.status === 'working').length
   const toolCount = state.mcpServers.reduce((n, s) => n + (s.status === 'connected' ? s.tools.length : 0), 0)
@@ -164,6 +164,7 @@ function AgentMeta({ agent, current }: { agent: AgentView; current?: Item }): Re
       <span className="opacity-40">/</span>
       {agent.kind === 'cli' ? <Terminal size={11} /> : <Link2 size={11} />}
       <span>{t(agent.kind === 'cli' ? 'kind.cli' : 'kind.prompt')}</span>
+      <CheckBadge agent={agent} />
     </div>
   )
 }

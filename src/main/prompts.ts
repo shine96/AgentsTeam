@@ -31,6 +31,7 @@ Your token: ${t}
 - user_message: a message from the human user. Reply with /api/reply on that ITEM_ID.
   If ROLE is master, you lead the team: split the request into subtasks, delegate them (see "Master"), keep looping until their results arrive, then reply to the user_message with a concise summary.
   If ROLE is sub, just handle it yourself and reply.
+- ping: a connectivity check from the hub. Reply to it immediately with exactly the line it asks for (e.g. PONG 3FA9C1), then continue the loop.
 - result: a teammate finished a task you assigned; the content is their result. It needs no reply. When every subtask of a user_message is back, summarize and reply to that user_message.
 
 ## Master (only when an item says ROLE: master)
@@ -67,7 +68,7 @@ export function formatItem(
   const lines = [
     `ITEM: ${it.id}`,
     `TYPE: ${it.type}`,
-    `FROM: ${it.from === 'user' ? 'user (human)' : `${team.name(it.from)} (${it.from})`}`,
+    `FROM: ${it.from === 'user' ? 'user (human)' : it.from === 'hub' ? 'AgentsTeam hub' : `${team.name(it.from)} (${it.from})`}`,
     `ROLE: ${team.isMaster(agent.id) ? 'master' : 'sub'}`
   ]
   if (it.parentId) lines.push(`PARENT: ${it.parentId}`)
@@ -80,6 +81,7 @@ export function formatItem(
     lines.push(`OPEN_SUBTASKS: ${open.length}`)
   }
   lines.push('---', it.content)
+  if (it.type === 'ping') lines.push('', `(Reply now: POST the line to /api/reply?t=<token>&item=${it.id})`)
   if (it.type === 'task' || it.type === 'user_message') {
     if (skills.length) lines.push('', skillCatalog(skills))
     if (tools.length) lines.push('', toolCatalog(tools))

@@ -30,6 +30,19 @@ export interface Agent {
   createdAt: number
   /** Last time a prompt agent talked to the hub. */
   lastSeen: number
+  /** Latest two-way connectivity check (hub → agent → hub). */
+  check?: AgentCheck
+}
+
+export interface AgentCheck {
+  status: 'pending' | 'ok' | 'failed'
+  /** When the check was started or finished. */
+  at: number
+  /** The code the agent has to echo back. */
+  code: string
+  /** Round trip from delivery to reply, in ms. */
+  ms?: number
+  error?: string
 }
 
 /**
@@ -39,7 +52,8 @@ export interface Agent {
  *  - `task`: the master (or the user) assigns work to a sub agent.
  *  - `result`: notification to the assigner that a task finished.
  */
-export type ItemType = 'user_message' | 'task' | 'result'
+/** `ping` is a connectivity check sent by the hub; it is not shown as work. */
+export type ItemType = 'user_message' | 'task' | 'result' | 'ping'
 
 export type ItemStatus = 'queued' | 'delivered' | 'done' | 'failed' | 'cancelled'
 
@@ -198,4 +212,6 @@ export interface Api {
   /** Install automatically once every agent is idle. */
   setInstallWhenIdle(on: boolean): Promise<void>
   openReleases(): Promise<void>
+  /** Send a connectivity check message to an agent. */
+  verifyAgent(id: string): Promise<void>
 }

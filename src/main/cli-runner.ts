@@ -70,6 +70,12 @@ export class CliRunner {
       if (msg && msg.status === 'delivered' && msg.to === agent.id) await this.review(agent, msg)
       return
     }
+    if (it.type === 'ping') {
+      // Connectivity check: the CLI only has to echo the code.
+      const out = await this.run(agent, it, it.content)
+      if (it.status === 'delivered') this.team.reply(agent.id, it.id, out || '(no output)')
+      return
+    }
     if (it.type === 'user_message' && this.team.isMaster(agent.id)) {
       this.rounds.set(it.id, 1)
       const out = await this.run(agent, it, cliMasterPlanPrompt(this.team, agent, it, this.resources()))

@@ -37,7 +37,8 @@ const api: Api = {
   checkForUpdates: call('checkForUpdates') as Api['checkForUpdates'],
   installUpdate: call('installUpdate') as Api['installUpdate'],
   setInstallWhenIdle: call('setInstallWhenIdle') as Api['setInstallWhenIdle'],
-  openReleases: call('openReleases') as Api['openReleases']
+  openReleases: call('openReleases') as Api['openReleases'],
+  verifyAgent: call('verifyAgent') as Api['verifyAgent']
 }
 
 contextBridge.exposeInMainWorld('api', api)

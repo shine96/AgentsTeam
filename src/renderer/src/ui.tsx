@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { Loader2, ShieldAlert, ShieldCheck, ShieldQuestion, X } from 'lucide-react'
 import type { AgentStatus, AgentView, ItemStatus } from '@shared/types'
 import { useT, type T } from './i18n'
 
@@ -226,4 +226,36 @@ export function splitArgs(s: string): string[] {
 
 export function joinArgs(a: string[]): string {
   return a.map((x) => (/[\s"']/.test(x) || !x ? `"${x.replace(/(["\\])/g, '\\$1')}"` : x)).join(' ')
+}
+
+/** Result of the two-way connectivity check of an agent. */
+export function CheckBadge({ agent, withText = false }: { agent: AgentView; withText?: boolean }): ReactNode {
+  const t = useT()
+  const c = agent.check
+  let icon: ReactNode
+  let text: string
+  let cls: string
+  if (!c) {
+    icon = <ShieldQuestion size={12} />
+    text = t('check.none')
+    cls = 'text-muted'
+  } else if (c.status === 'pending') {
+    icon = <Loader2 size={12} className="animate-spin" />
+    text = agent.status === 'offline' ? t('check.waiting') : t('check.pending')
+    cls = agent.status === 'offline' ? 'text-muted' : 'text-accent'
+  } else if (c.status === 'ok') {
+    icon = <ShieldCheck size={12} />
+    text = t('check.ok') + (c.ms !== undefined ? ` · ${t('check.rtt', { s: c.ms < 1000 ? `${c.ms} ms` : `${(c.ms / 1000).toFixed(1)} s` })}` : '')
+    cls = 'text-ok'
+  } else {
+    icon = <ShieldAlert size={12} />
+    text = t('check.failed') + (c.error ? `：${c.error}` : '')
+    cls = 'text-bad'
+  }
+  return (
+    <span className={cx('inline-flex min-w-0 items-center gap-1', cls)} title={text}>
+      <span className="shrink-0">{icon}</span>
+      {withText && <span className="truncate">{text}</span>}
+    </span>
+  )
 }

@@ -14,6 +14,8 @@ import type { Store } from './store'
 
 /** A prompt agent counts as online if it polled the hub within this window. */
 const ONLINE_WINDOW_MS = 90_000
+/** A delivered connectivity check fails if no reply arrives in time. */
+const PING_TIMEOUT_MS = 180_000
 
 const shortId = (): string => randomBytes(4).toString('hex')
 const token = (): string => randomBytes(16).toString('hex')
@@ -86,9 +88,7 @@ export class Team extends EventEmitter {
   }
 
   status(a: Agent): AgentStatus {
-    const busy = this.items.some(
-      (i) => i.to === a.id && i.status === 'delivered' && i.type !== 'result'
-    )
+    const busy = this.items.some((i) => i.to === a.id && i.status === 'delivered' && isWork(i))
     if (busy) return 'working'
     if (a.kind === 'cli') return 'idle'
     return Date.now() - a.lastSeen < ONLINE_WINDOW_MS ? 'idle' : 'offline'
@@ -102,7 +102,7 @@ export class Team extends EventEmitter {
     let n = 0
     for (const a of this.agents) {
       const st = this.status(a)
-      const queued = this.items.some((i) => i.to === a.id && i.status === 'queued' && i.type !== 'result')
+      const queued = this.items.some((i) => i.to === a.id && i.status === 'queued' && isWork(i))
       if (st === 'working' || (queued && st !== 'offline')) n++
     }
     return n
@@ -131,6 +131,8 @@ export class Team extends EventEmitter {
     // The first agent becomes the master automatically.
     if (!this.settings.masterId) this.settings.masterId = a.id
     this.changed()
+    // Check both directions as soon as the agent can pick up messages.
+    this.verify(a.id)
     return a
   }
 
@@ -177,7 +179,58 @@ export class Team extends EventEmitter {
   touch(a: Agent): void {
     const wasOffline = Date.now() - a.lastSeen >= ONLINE_WINDOW_MS
     a.lastSeen = Date.now()
-    if (wasOffline) this.changed()
+    if (!wasOffline) return
+    this.changed()
+    // (Re)connected: check the link again unless a check is under way.
+    if (a.check?.status !== 'pending') this.verify(a.id)
+  }
+
+  // ------------------------------------------------------ connectivity check
+
+  /**
+   * Send the agent a `ping` asking it to echo a code back. The agent's reply
+   * travels the other way, so a matching answer proves both directions work.
+   * Returns null when a check is already queued or running.
+   */
+  verify(agentId: string): Item | null {
+    const a = this.agent(agentId)
+    if (!a) throw new TeamError(t('err.agentNotFound'), 404)
+    const open = this.items.some(
+      (i) => i.to === a.id && i.type === 'ping' && (i.status === 'queued' || i.status === 'delivered')
+    )
+    if (open) return null
+    const code = randomBytes(3).toString('hex').toUpperCase()
+    a.check = { status: 'pending', at: Date.now(), code }
+    return this.create(
+      'ping',
+      'hub',
+      a.id,
+      `Connectivity check from the AgentsTeam hub. Reply right away with exactly this line and nothing else:\nPONG ${code}`
+    )
+  }
+
+  private settleCheck(it: Item, ok: boolean, error?: string): void {
+    const a = this.agent(it.to)
+    if (!a?.check) return
+    const now = Date.now()
+    a.check = {
+      status: ok ? 'ok' : 'failed',
+      at: now,
+      code: a.check.code,
+      ms: it.status === 'delivered' ? now - it.updatedAt : undefined,
+      error: ok ? undefined : error
+    }
+  }
+
+  /** Fail connectivity checks that were delivered but never answered. */
+  expireChecks(): void {
+    const now = Date.now()
+    for (const it of this.items) {
+      if (it.type === 'ping' && it.status === 'delivered' && now - it.updatedAt > PING_TIMEOUT_MS) {
+        this.settleCheck(it, false, t('check.timeout'))
+        this.finish(it, 'failed', t('check.timeout'))
+      }
+    }
   }
 
   // ----------------------------------------------------------------- items
@@ -227,7 +280,10 @@ export class Team extends EventEmitter {
 
   /** Take the oldest queued item of an agent and mark it delivered. */
   take(agentId: string): Item | null {
-    const it = this.items.find((i) => i.to === agentId && i.status === 'queued')
+    // Connectivity checks jump the queue.
+    const it =
+      this.items.find((i) => i.to === agentId && i.status === 'queued' && i.type === 'ping') ??
+      this.items.find((i) => i.to === agentId && i.status === 'queued')
     if (!it) return null
     // Result notifications need no reply: they are done once delivered.
     it.status = it.type === 'result' ? 'done' : 'delivered'
@@ -307,12 +363,18 @@ export class Team extends EventEmitter {
 
   reply(agentId: string, itemId: string, text: string): Item {
     const it = this.own(agentId, itemId)
+    if (it.type === 'ping') {
+      const code = this.agent(agentId)?.check?.code ?? ''
+      const ok = text.toUpperCase().includes(`PONG ${code}`)
+      this.settleCheck(it, ok, ok ? undefined : t('check.badReply', { reply: text.trim().slice(0, 200) }))
+    }
     this.finish(it, 'done', text)
     return it
   }
 
   fail(agentId: string, itemId: string, reason: string): Item {
     const it = this.own(agentId, itemId)
+    if (it.type === 'ping') this.settleCheck(it, false, reason)
     this.finish(it, 'failed', reason)
     return it
   }
@@ -320,6 +382,7 @@ export class Team extends EventEmitter {
   cancel(itemId: string): void {
     const it = this.item(itemId)
     if (!it || (it.status !== 'queued' && it.status !== 'delivered')) return
+    if (it.type === 'ping') this.settleCheck(it, false, t('reason.cancelled'))
     this.finish(it, 'cancelled', t('reason.cancelled'))
     this.emit('cancel', it.id)
   }
@@ -348,6 +411,12 @@ export class Team extends EventEmitter {
 
   name(id: string): string {
     if (id === 'user') return 'user'
+    if (id === 'hub') return 'AgentsTeam hub'
     return this.agent(id)?.name ?? id
   }
+}
+
+/** Items that count as work (not result notices or connectivity checks). */
+function isWork(i: Item): boolean {
+  return i.type !== 'result' && i.type !== 'ping'
 }
