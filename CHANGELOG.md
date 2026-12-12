@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Agents that joined over A2A went offline for good when AgentsTeam was closed or restarted: their client gave up after about 15 seconds and the agent stopped its loop. The client now keeps waiting until AgentsTeam is back, so agents show up online again right after it reopens. Integration version 5: agents on the old client are asked once to download it again.
+
 ## [0.01.010] - 2026-12-12
 
 ### Fixed

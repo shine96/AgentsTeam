@@ -99,7 +99,7 @@ export interface AgentCheck {
  * on an older version are sent the new instructions. MCP and bridge clients
  * get their tools from the hub and are always current.
  */
-export const PROTOCOL_VERSION = 4
+export const PROTOCOL_VERSION = 5
 
 /** `ping` is a connectivity check; `upgrade` carries new join instructions. */
 export type ItemType = 'user_message' | 'task' | 'result' | 'ping' | 'upgrade'

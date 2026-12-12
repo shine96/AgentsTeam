@@ -47,8 +47,12 @@ function readText(args) {
   return ''
 }
 
-async function call(method, params, timeoutMs) {
-  for (let attempt = 0; ; attempt++) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// The hub is down while AgentsTeam is closed or restarting. Keep trying
+// (quietly) until "until" instead of failing, so the agent's loop survives.
+async function call(method, params, timeoutMs, until = Date.now() + 10 * 60000) {
+  for (;;) {
     try {
       const res = await fetch(ENDPOINT, {
         method: 'POST',
@@ -56,20 +60,22 @@ async function call(method, params, timeoutMs) {
         body: JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method, params }),
         signal: AbortSignal.timeout(timeoutMs)
       })
+      if (res.status === 401) throw Object.assign(new Error('the hub does not know this token (agent removed?)'), { rpc: true })
       const body = await res.json()
       if (body.error) throw Object.assign(new Error(body.error.message), { rpc: true })
       return body.result
     } catch (e) {
-      if (e.rpc || attempt >= 5) throw e
-      await new Promise((r) => setTimeout(r, 3000))
+      if (e.rpc) throw e
+      if (Date.now() >= until) throw Object.assign(new Error('AgentsTeam is not reachable at ' + HUB + ' (is the app running?)'), { down: true })
+      await sleep(3000)
     }
   }
 }
 
-function send(text, metadata, taskId, timeoutMs = 120000) {
+function send(text, metadata, taskId, timeoutMs = 120000, until) {
   const message = { messageId: randomUUID(), role: 'ROLE_USER', parts: [{ text: text || '' }], metadata }
   if (taskId) message.taskId = taskId
-  return call('SendMessage', { message }, timeoutMs)
+  return call('SendMessage', { message }, timeoutMs, until)
 }
 
 function show(result) {
@@ -84,7 +90,13 @@ async function main() {
   switch (cmd) {
     case 'wait': {
       const sec = Number(a[0]) || 50
-      return show(await send('', { op: 'wait', timeout: sec }, '', (sec + 30) * 1000))
+      // While AgentsTeam is closed, waiting just finds nothing: NONE.
+      try {
+        return show(await send('', { op: 'wait', timeout: sec }, '', (sec + 30) * 1000, Date.now() + sec * 1000))
+      } catch (e) {
+        if (e.down) return 'NONE'
+        throw e
+      }
     }
     case 'reply':
     case 'progress':

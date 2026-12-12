@@ -360,13 +360,14 @@ export function parsePlan(output: string): MasterPlan {
 /** Sent to a prompt agent on an older integration (e.g. after an app update). */
 export function upgradePrompt(agent: Agent, hubUrl: string): string {
   const v = agent.protocol ?? 1
-  return `AgentsTeam was updated and the way agents connect to it has changed (you use integration version ${v}, the app now uses ${PROTOCOL_VERSION}).
+  const onA2a = agent.via === 'a2a'
+  return `AgentsTeam was updated and ${onA2a ? 'your A2A client has a new version' : 'the way agents connect to it has changed'} (you use integration version ${v}, the app now uses ${PROTOCOL_VERSION}).
 
-Agents now connect over the A2A protocol (no longer curl or the agentsteam MCP server). Do this yourself; do not forward it to anyone:
-1. Download your A2A client as in step 1 below.
+${onA2a ? 'The new client keeps waiting while AgentsTeam is closed or restarting, instead of failing.' : 'Agents now connect over the A2A protocol (no longer curl or the agentsteam MCP server).'} Do this yourself; do not forward it to anyone:
+1. Download your A2A client again, as in step 1 below (it replaces the old file).
 2. Answer this item the way you received it, with exactly one line:
-- UPDATED ${PROTOCOL_VERSION}   if you switched now, or
-- UP TO DATE ${PROTOCOL_VERSION}   if you already use the A2A client.
+- UPDATED ${PROTOCOL_VERSION}   if you downloaded it now${onA2a ? '.' : `, or
+- UP TO DATE ${PROTOCOL_VERSION}   if you already use the A2A client.`}
 3. From then on use the loop in step 2 below instead of your old one (no restart needed).
 
 ===== Current instructions =====

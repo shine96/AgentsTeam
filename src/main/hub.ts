@@ -106,7 +106,7 @@ export class Hub {
         : url.pathname.startsWith('/a2a/agent')
           ? 'a2a'
           : 'http'
-    this.team.noteClient(agent, via, Number(url.searchParams.get('v')) || 1)
+    this.team.noteClient(agent, via, Number(url.searchParams.get('v')) || 0)
     return agent
   }
 

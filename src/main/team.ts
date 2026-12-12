@@ -255,9 +255,16 @@ export class Team extends EventEmitter {
    */
   noteClient(a: Agent, via: NonNullable<Agent['via']>, protocol: number): void {
     // MCP and bridge clients are on integration 3 (MCP); agents now join over
-    // A2A (version 4), so those are asked once to switch.
-    // Anything talking A2A to the hub already uses the current integration.
-    const v = via === 'a2a' ? PROTOCOL_VERSION : via === 'mcp' || via === 'bridge' ? 3 : protocol
+    // A2A, so those are asked once to switch. The A2A client sends the version
+    // it was downloaded for (4: gave up while the hub was down); raw A2A
+    // calls without one are current.
+    // protocol is 0 when the request named none.
+    const v =
+      via === 'a2a'
+        ? protocol || PROTOCOL_VERSION
+        : via === 'mcp' || via === 'bridge'
+          ? 3
+          : protocol || 1
     if (a.protocol !== v || a.via !== via) {
       a.protocol = v
       a.via = via
